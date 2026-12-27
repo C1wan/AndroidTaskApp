@@ -9,8 +9,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.ViewModelProvider
 import com.example.myapplication.ui.screens.TaskScreen
 import com.example.myapplication.ui.theme.MyApplicationTheme
+import com.example.myapplication.ui.viewmodel.TaskViewModel
 
 class MainActivity : ComponentActivity() {
 
@@ -19,12 +21,20 @@ class MainActivity : ComponentActivity() {
 
         enableEdgeToEdge()
 
+        val viewModel = ViewModelProvider(this)[
+            TaskViewModel::class.java
+        ]
+
         setContent {
+
             MyApplicationTheme {
+
                 Scaffold(
                     modifier = Modifier.fillMaxSize()
                 ) { innerPadding ->
+
                     TaskScreen(
+                        viewModel = viewModel,
                         modifier = Modifier.padding(innerPadding)
                     )
                 }

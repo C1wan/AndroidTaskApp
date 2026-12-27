@@ -10,53 +10,33 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.example.myapplication.ui.viewmodel.TaskViewModel
 
 @Composable
-fun TaskScreen(modifier: Modifier = Modifier) {
+fun TaskScreen(
+    viewModel: TaskViewModel,
+    modifier: Modifier = Modifier
+) {
 
-    var tasks by rememberSaveable {
-        mutableStateOf(arrayListOf<String>())
-    }
+    val tasks by viewModel.tasks.collectAsState(
+        initial = emptyList()
+    )
 
-    var currentIndex by rememberSaveable {
-        mutableStateOf(0)
-    }
+    val currentIndex = tasks.indexOfFirst {
+        it.isCurrent
+    }.coerceAtLeast(0)
 
     var newTask by rememberSaveable {
         mutableStateOf("")
     }
 
-    var editingIndex by remember {
-        mutableStateOf<Int?>(null)
+    var editingId by rememberSaveable {
+        mutableStateOf<Long?>(null)
     }
 
-    var editedTask by remember {
+    var editedTask by rememberSaveable {
         mutableStateOf("")
     }
-
-    fun moveTask(fromIndex: Int, toIndex: Int) {
-
-        if (fromIndex !in tasks.indices ||
-            toIndex !in tasks.indices
-        ) return
-
-        val updatedTasks = ArrayList(tasks)
-
-        val movedTask = updatedTasks.removeAt(fromIndex)
-        updatedTasks.add(toIndex, movedTask)
-
-        currentIndex = when {
-            currentIndex == fromIndex -> toIndex
-            fromIndex < currentIndex &&
-                    toIndex >= currentIndex -> currentIndex - 1
-            fromIndex > currentIndex &&
-                    toIndex <= currentIndex -> currentIndex + 1
-            else -> currentIndex
-        }
-
-        tasks = updatedTasks
-    }
-
 
     Column(
         modifier = modifier
@@ -70,10 +50,8 @@ fun TaskScreen(modifier: Modifier = Modifier) {
             style = MaterialTheme.typography.headlineMedium
         )
 
-        // Aktuelle Aufgabe
-        Card(
-            modifier = Modifier.fillMaxWidth()
-        ) {
+        Card(modifier = Modifier.fillMaxWidth()) {
+
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -89,15 +67,12 @@ fun TaskScreen(modifier: Modifier = Modifier) {
                     )
 
                     Text(
-                        text = tasks[currentIndex],
+                        text = tasks[currentIndex].title,
                         style = MaterialTheme.typography.headlineSmall
                     )
 
                     Button(
-                        onClick = {
-                            currentIndex =
-                                (currentIndex + 1) % tasks.size
-                        },
+                        onClick = { viewModel.nextTask() },
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text("Erledigt & weiter")
@@ -116,7 +91,6 @@ fun TaskScreen(modifier: Modifier = Modifier) {
             style = MaterialTheme.typography.titleLarge
         )
 
-        // Neue Aufgabe erstellen
         OutlinedTextField(
             value = newTask,
             onValueChange = { newTask = it },
@@ -127,9 +101,7 @@ fun TaskScreen(modifier: Modifier = Modifier) {
 
         Button(
             onClick = {
-                tasks = ArrayList(tasks).apply {
-                    add(newTask.trim())
-                }
+                viewModel.addTask(newTask)
                 newTask = ""
             },
             enabled = newTask.isNotBlank(),
@@ -138,12 +110,15 @@ fun TaskScreen(modifier: Modifier = Modifier) {
             Text("Aufgabe hinzufügen")
         }
 
-        // Aufgabenliste
         LazyColumn(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            itemsIndexed(tasks) { index, task ->
+
+            itemsIndexed(
+                items = tasks,
+                key = { _, task -> task.id }
+            ) { index, task ->
 
                 OutlinedCard(
                     modifier = Modifier.fillMaxWidth()
@@ -153,15 +128,22 @@ fun TaskScreen(modifier: Modifier = Modifier) {
                     ) {
 
                         Text(
-                            text = "${index + 1}. $task",
+                            text = "${index + 1}. ${task.title}",
                             style = MaterialTheme.typography.titleMedium
                         )
+
+                        if (task.isCurrent) {
+                            Text(
+                                text = "Aktuelle Aufgabe",
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
 
                         Row {
                             TextButton(
                                 onClick = {
-                                    editingIndex = index
-                                    editedTask = task
+                                    editingId = task.id
+                                    editedTask = task.title
                                 }
                             ) {
                                 Text("Bearbeiten")
@@ -169,57 +151,43 @@ fun TaskScreen(modifier: Modifier = Modifier) {
 
                             TextButton(
                                 onClick = {
-
-                                    tasks = ArrayList(tasks).apply {
-                                        removeAt(index)
-                                    }
-
-                                    currentIndex = when {
-                                        tasks.isEmpty() -> 0
-                                        index < currentIndex ->
-                                            currentIndex - 1
-
-                                        currentIndex >= tasks.size -> 0
-                                        else -> currentIndex
-                                    }
+                                    viewModel.deleteTask(task.id)
                                 }
                             ) {
                                 Text("Löschen")
                             }
                         }
-                    }
-                }
 
-                Row {
-                    TextButton(
-                        onClick = {
-                            moveTask(index, index - 1)
-                        },
-                        enabled = index > 0
-                    ) {
-                        Text("↑ Nach oben")
-                    }
+                        Row {
+                            TextButton(
+                                onClick = {
+                                    viewModel.moveTask(task.id, -1)
+                                },
+                                enabled = index > 0
+                            ) {
+                                Text("↑ Nach oben")
+                            }
 
-                    TextButton(
-                        onClick = {
-                            moveTask(index, index + 1)
-                        },
-                        enabled = index < tasks.lastIndex
-                    ) {
-                        Text("↓ Nach unten")
+                            TextButton(
+                                onClick = {
+                                    viewModel.moveTask(task.id, 1)
+                                },
+                                enabled = index < tasks.lastIndex
+                            ) {
+                                Text("↓ Nach unten")
+                            }
+                        }
                     }
                 }
             }
-
         }
     }
 
-    // Bearbeitungsdialog
-    editingIndex?.let { index ->
+    editingId?.let { id ->
 
         AlertDialog(
             onDismissRequest = {
-                editingIndex = null
+                editingId = null
             },
             title = {
                 Text("Aufgabe bearbeiten")
@@ -235,10 +203,8 @@ fun TaskScreen(modifier: Modifier = Modifier) {
                 TextButton(
                     enabled = editedTask.isNotBlank(),
                     onClick = {
-                        tasks = ArrayList(tasks).apply {
-                            set(index, editedTask.trim())
-                        }
-                        editingIndex = null
+                        viewModel.editTask(id, editedTask)
+                        editingId = null
                     }
                 ) {
                     Text("Speichern")
@@ -246,7 +212,7 @@ fun TaskScreen(modifier: Modifier = Modifier) {
             },
             dismissButton = {
                 TextButton(
-                    onClick = { editingIndex = null }
+                    onClick = { editingId = null }
                 ) {
                     Text("Abbrechen")
                 }
