@@ -10,6 +10,11 @@ import com.example.myapplication.data.repository.TaskRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import android.util.Log
+import androidx.glance.appwidget.updateAll
+import com.example.myapplication.widget.TaskCycleWidget
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.collect
 
 class TaskViewModel(application: Application) :
     AndroidViewModel(application) {
@@ -145,6 +150,33 @@ class TaskViewModel(application: Application) :
     ) {
         viewModelScope.launch {
             repository.moveTask(cycleId, id, offset)
+        }
+    }
+    init {
+
+        viewModelScope.launch {
+
+            cycles.collect {
+
+                try {
+
+                    TaskCycleWidget().updateAll(
+                        getApplication<Application>()
+                    )
+
+                } catch (e: CancellationException) {
+
+                    throw e
+
+                } catch (e: Exception) {
+
+                    Log.w(
+                        "TaskCycleWidget",
+                        "Widget konnte nicht aktualisiert werden",
+                        e
+                    )
+                }
+            }
         }
     }
 }

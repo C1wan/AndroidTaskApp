@@ -13,9 +13,37 @@ import androidx.lifecycle.ViewModelProvider
 import com.example.myapplication.ui.navigation.TaskCycleApp
 import com.example.myapplication.ui.theme.MyApplicationTheme
 import com.example.myapplication.ui.viewmodel.TaskViewModel
-
+import android.content.Intent
+import com.example.myapplication.widget.WIDGET_FOCUS_CYCLE_ID
 class MainActivity : ComponentActivity() {
+    private lateinit var widgetViewModel: TaskViewModel
+    override fun onNewIntent(intent: Intent) {
 
+        super.onNewIntent(intent)
+
+        setIntent(intent)
+
+        handleWidgetIntent(intent)
+    }
+
+    private fun handleWidgetIntent(intent: Intent?) {
+
+        val cycleId = intent?.getLongExtra(
+            WIDGET_FOCUS_CYCLE_ID,
+            0L
+        ) ?: 0L
+
+        if (cycleId > 0L) {
+
+            widgetViewModel.selectCycle(cycleId)
+
+            widgetViewModel.startFocus(cycleId)
+
+            intent?.removeExtra(
+                WIDGET_FOCUS_CYCLE_ID
+            )
+        }
+    }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -24,7 +52,9 @@ class MainActivity : ComponentActivity() {
         val viewModel = ViewModelProvider(this)[
             TaskViewModel::class.java
         ]
+        widgetViewModel = viewModel
 
+        handleWidgetIntent(intent)
         setContent {
 
             val themeMode by viewModel.themeMode.collectAsState()

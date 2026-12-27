@@ -58,6 +58,7 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.ktx)
     implementation(libs.reorderable)
     ksp(libs.androidx.room.compiler)
+    implementation(libs.androidx.glance.appwidget)
 }
 ksp {
     arg("room.schemaLocation", "$projectDir/schemas")

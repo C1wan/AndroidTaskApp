@@ -84,7 +84,10 @@ class TaskRepository(private val database: TaskDatabase) {
         }
     }
 
-    suspend fun nextTask(cycleId: Long) {
+    suspend fun nextTask(
+        cycleId: Long,
+        expectedTaskId: Long? = null
+    ) {
 
         database.withTransaction {
 
@@ -94,14 +97,27 @@ class TaskRepository(private val database: TaskDatabase) {
 
             val currentIndex = tasks.indexOfFirst {
                 it.isCurrent
+            }.coerceAtLeast(0)
+
+            val currentTask = tasks[currentIndex]
+
+            if (
+                expectedTaskId != null &&
+                currentTask.id != expectedTaskId
+            ) {
+                return@withTransaction
             }
 
             val nextIndex =
                 (currentIndex + 1) % tasks.size
 
             dao.updateAll(
+
                 tasks.mapIndexed { index, task ->
-                    task.copy(isCurrent = index == nextIndex)
+
+                    task.copy(
+                        isCurrent = index == nextIndex
+                    )
                 }
             )
         }
