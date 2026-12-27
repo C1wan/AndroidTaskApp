@@ -1,10 +1,19 @@
 package com.example.myapplication.data.local
 
-import androidx.room.ColumnInfo
-import androidx.room.Entity
-import androidx.room.PrimaryKey
+import androidx.room.*
 
-@Entity(tableName = "tasks")
+@Entity(
+    tableName = "tasks",
+    foreignKeys = [
+        ForeignKey(
+            entity = CycleEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["cycleId"],
+            onDelete = ForeignKey.CASCADE
+        )
+    ],
+    indices = [Index("cycleId")]
+)
 data class TaskEntity(
 
     @PrimaryKey(autoGenerate = true)
@@ -17,5 +26,7 @@ data class TaskEntity(
     val isCurrent: Boolean = false,
 
     @ColumnInfo(defaultValue = "''")
-    val details: String = ""
+    val details: String = "",
+
+    val cycleId: Long
 )

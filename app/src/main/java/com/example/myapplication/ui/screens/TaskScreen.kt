@@ -11,6 +11,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.example.myapplication.data.local.TaskEntity
 import com.example.myapplication.ui.viewmodel.TaskViewModel
 
 @Composable
@@ -19,19 +20,34 @@ fun TaskScreen(
     modifier: Modifier = Modifier
 ) {
 
-    val tasks by viewModel.tasks.collectAsState(
+    val cycles by viewModel.cycles.collectAsState(
         initial = emptyList()
     )
 
-    val currentIndex = tasks.indexOfFirst {
-        it.isCurrent
-    }.coerceAtLeast(0)
+    val selectedId by viewModel.selectedCycleId.collectAsState()
 
-    var showEditor by rememberSaveable {
-        mutableStateOf(false)
+    val selected = cycles.firstOrNull {
+        it.cycle.id == selectedId
+    } ?: cycles.firstOrNull()
+
+    val tasks = selected?.tasks?.sortedWith(
+        compareBy<TaskEntity> { it.position }
+            .thenBy { it.id }
+    ) ?: emptyList()
+
+    val currentTask = tasks.firstOrNull {
+        it.isCurrent
+    } ?: tasks.firstOrNull()
+
+    val currentIndex = tasks.indexOfFirst {
+        it.id == currentTask?.id
     }
 
-    var editingId by rememberSaveable {
+    var editingCycleId by rememberSaveable {
+        mutableStateOf<Long?>(null)
+    }
+
+    var editingTaskId by rememberSaveable {
         mutableStateOf<Long?>(null)
     }
 
@@ -56,147 +72,178 @@ fun TaskScreen(
             )
         }
 
-        // Aktuelle Aufgabe
         item {
-            Card(
-                modifier = Modifier.fillMaxWidth()
-            ) {
 
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(24.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
+            CycleSelector(
+                cycles = cycles,
+                selectedId = selected?.cycle?.id,
+                viewModel = viewModel
+            )
+        }
+
+        if (selected == null) {
+
+            item {
+                Text("Erstelle deinen ersten Aufgabenzyklus.")
+            }
+
+        } else {
+
+            val cycleId = selected.cycle.id
+
+            item {
+
+                Card(
+                    modifier = Modifier.fillMaxWidth()
                 ) {
 
-                    if (tasks.isNotEmpty()) {
-
-                        val currentTask = tasks[currentIndex]
-
-                        Text(
-                            "Aufgabe ${currentIndex + 1} von ${tasks.size}"
-                        )
+                    Column(
+                        modifier = Modifier.padding(24.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
 
                         Text(
-                            text = currentTask.title,
-                            style = MaterialTheme.typography.headlineSmall
+                            text = selected.cycle.title,
+                            style = MaterialTheme.typography.titleMedium
                         )
 
-                        TaskDetails(currentTask.details)
+                        if (currentTask != null) {
 
-                        Button(
-                            onClick = {
-                                viewModel.nextTask()
-                            },
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text("Erledigt & weiter")
+                            Text(
+                                "Aufgabe ${currentIndex + 1} von ${tasks.size}"
+                            )
+
+                            Text(
+                                text = currentTask.title,
+                                style = MaterialTheme.typography.headlineSmall
+                            )
+
+                            TaskDetails(currentTask.details)
+
+                            Button(
+                                onClick = {
+                                    viewModel.nextTask(cycleId)
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text("Erledigt & weiter")
+                            }
+
+                        } else {
+
+                            Text("Keine Aufgaben vorhanden")
                         }
-
-                    } else {
-                        Text("Keine Aufgaben vorhanden")
                     }
                 }
             }
-        }
 
-        item {
-            HorizontalDivider()
-        }
+            item {
 
-        item {
+                HorizontalDivider()
 
-            Text(
-                text = "Meine Aufgaben",
-                style = MaterialTheme.typography.titleLarge
-            )
+                Spacer(modifier = Modifier.height(16.dp))
 
-            Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = "Aufgaben",
+                    style = MaterialTheme.typography.titleLarge
+                )
 
-            Button(
-                onClick = {
-                    editingId = null
-                    titleInput = ""
-                    detailsInput = ""
-                    showEditor = true
-                },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text("+ Neue Aufgabe")
+                Spacer(modifier = Modifier.height(8.dp))
+
+                Button(
+                    onClick = {
+                        editingTaskId = null
+                        titleInput = ""
+                        detailsInput = ""
+                        editingCycleId = cycleId
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("+ Neue Aufgabe")
+                }
             }
-        }
 
-        // Aufgabenliste
-        itemsIndexed(
-            items = tasks,
-            key = { _, task -> task.id }
-        ) { index, task ->
+            itemsIndexed(
+                items = tasks,
+                key = { _, task -> task.id }
+            ) { index, task ->
 
-            OutlinedCard(
-                modifier = Modifier.fillMaxWidth()
-            ) {
-
-                Column(
-                    modifier = Modifier.padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                OutlinedCard(
+                    modifier = Modifier.fillMaxWidth()
                 ) {
 
-                    Text(
-                        text = "${index + 1}. ${task.title}",
-                        style = MaterialTheme.typography.titleMedium
-                    )
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
 
-                    if (task.isCurrent) {
                         Text(
-                            text = "Aktuelle Aufgabe",
-                            color = MaterialTheme.colorScheme.primary
+                            text = "${index + 1}. ${task.title}",
+                            style = MaterialTheme.typography.titleMedium
                         )
-                    }
 
-                    TaskDetails(task.details)
+                        if (task.isCurrent) {
 
-                    Row {
+                            Text(
+                                text = "Aktuelle Aufgabe",
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
 
-                        TextButton(
-                            onClick = {
+                        TaskDetails(task.details)
 
-                                editingId = task.id
-                                titleInput = task.title
-                                detailsInput = task.details
+                        Row {
 
-                                showEditor = true
+                            TextButton(
+                                onClick = {
+                                    editingTaskId = task.id
+                                    titleInput = task.title
+                                    detailsInput = task.details
+                                    editingCycleId = cycleId
+                                }
+                            ) {
+                                Text("Bearbeiten")
                             }
-                        ) {
-                            Text("Bearbeiten")
-                        }
 
-                        TextButton(
-                            onClick = {
-                                viewModel.deleteTask(task.id)
+                            TextButton(
+                                onClick = {
+                                    viewModel.deleteTask(
+                                        cycleId,
+                                        task.id
+                                    )
+                                }
+                            ) {
+                                Text("Löschen")
                             }
-                        ) {
-                            Text("Löschen")
-                        }
-                    }
-
-                    Row {
-
-                        TextButton(
-                            onClick = {
-                                viewModel.moveTask(task.id, -1)
-                            },
-                            enabled = index > 0
-                        ) {
-                            Text("↑ Nach oben")
                         }
 
-                        TextButton(
-                            onClick = {
-                                viewModel.moveTask(task.id, 1)
-                            },
-                            enabled = index < tasks.lastIndex
-                        ) {
-                            Text("↓ Nach unten")
+                        Row {
+
+                            TextButton(
+                                enabled = index > 0,
+                                onClick = {
+                                    viewModel.moveTask(
+                                        cycleId,
+                                        task.id,
+                                        -1
+                                    )
+                                }
+                            ) {
+                                Text("↑ Nach oben")
+                            }
+
+                            TextButton(
+                                enabled = index < tasks.lastIndex,
+                                onClick = {
+                                    viewModel.moveTask(
+                                        cycleId,
+                                        task.id,
+                                        1
+                                    )
+                                }
+                            ) {
+                                Text("↓ Nach unten")
+                            }
                         }
                     }
                 }
@@ -204,18 +251,18 @@ fun TaskScreen(
         }
     }
 
-    // Dialog zum Erstellen und Bearbeiten
-    if (showEditor) {
+    // Aufgabe erstellen oder bearbeiten
+    editingCycleId?.let { cycleId ->
 
         AlertDialog(
 
             onDismissRequest = {
-                showEditor = false
+                editingCycleId = null
             },
 
             title = {
                 Text(
-                    if (editingId == null)
+                    if (editingTaskId == null)
                         "Neue Aufgabe"
                     else
                         "Aufgabe bearbeiten"
@@ -242,11 +289,11 @@ fun TaskScreen(
                     OutlinedTextField(
                         value = detailsInput,
                         onValueChange = { detailsInput = it },
+                        modifier = Modifier.fillMaxWidth(),
                         label = { Text("Unterpunkte") },
                         supportingText = {
                             Text("Ein Unterpunkt pro Zeile")
                         },
-                        modifier = Modifier.fillMaxWidth(),
                         minLines = 4,
                         maxLines = 8
                     )
@@ -259,22 +306,27 @@ fun TaskScreen(
                     enabled = titleInput.isNotBlank(),
                     onClick = {
 
-                        val id = editingId
+                        val taskId = editingTaskId
 
-                        if (id == null) {
+                        if (taskId == null) {
+
                             viewModel.addTask(
+                                cycleId,
                                 titleInput,
                                 detailsInput
                             )
+
                         } else {
+
                             viewModel.editTask(
-                                id,
+                                cycleId,
+                                taskId,
                                 titleInput,
                                 detailsInput
                             )
                         }
 
-                        showEditor = false
+                        editingCycleId = null
                     }
                 ) {
                     Text("Speichern")
@@ -285,7 +337,7 @@ fun TaskScreen(
 
                 TextButton(
                     onClick = {
-                        showEditor = false
+                        editingCycleId = null
                     }
                 ) {
                     Text("Abbrechen")
@@ -295,7 +347,6 @@ fun TaskScreen(
     }
 }
 
-// Darstellung der Unterpunkte
 @Composable
 fun TaskDetails(details: String) {
 

@@ -2,41 +2,74 @@
 package com.example.myapplication.data.repository
 
 import androidx.room.withTransaction
-import com.example.myapplication.data.local.TaskDatabase
-import com.example.myapplication.data.local.TaskEntity
+import com.example.myapplication.data.local.*
 
 class TaskRepository(private val database: TaskDatabase) {
 
     private val dao = database.taskDao()
+    private val cycleDao = database.cycleDao()
 
-    val tasks = dao.observeTasks()
+    val cycles = cycleDao.observeCycles()
 
-    suspend fun addTask(title: String, details: String) {
+    suspend fun addCycle(title: String): Long? {
+
+        if (title.isBlank()) return null
+
+        return cycleDao.insert(
+            CycleEntity(title = title.trim())
+        )
+    }
+
+    suspend fun renameCycle(id: Long, title: String) {
+        if (title.isNotBlank()) {
+            cycleDao.rename(id, title.trim())
+        }
+    }
+
+    suspend fun deleteCycle(id: Long) {
+        cycleDao.delete(id)
+    }
+
+    suspend fun addTask(
+        cycleId: Long,
+        title: String,
+        details: String
+    ) {
 
         if (title.isBlank()) return
 
         database.withTransaction {
 
-            val tasks = dao.getAll()
+            if (!cycleDao.exists(cycleId)) {
+                return@withTransaction
+            }
+
+            val tasks = dao.getAll(cycleId)
 
             dao.insert(
                 TaskEntity(
                     title = title.trim(),
                     details = details.trim(),
                     position = tasks.size,
-                    isCurrent = tasks.isEmpty()
+                    isCurrent = tasks.isEmpty(),
+                    cycleId = cycleId
                 )
             )
         }
     }
 
-    suspend fun editTask(id: Long, title: String, details: String) {
+    suspend fun editTask(
+        cycleId: Long,
+        id: Long,
+        title: String,
+        details: String
+    ) {
 
         if (title.isBlank()) return
 
         database.withTransaction {
 
-            val task = dao.getAll().firstOrNull {
+            val task = dao.getAll(cycleId).firstOrNull {
                 it.id == id
             } ?: return@withTransaction
 
@@ -51,11 +84,11 @@ class TaskRepository(private val database: TaskDatabase) {
         }
     }
 
-    suspend fun nextTask() {
+    suspend fun nextTask(cycleId: Long) {
 
         database.withTransaction {
 
-            val tasks = dao.getAll()
+            val tasks = dao.getAll(cycleId)
 
             if (tasks.isEmpty()) return@withTransaction
 
@@ -74,11 +107,11 @@ class TaskRepository(private val database: TaskDatabase) {
         }
     }
 
-    suspend fun deleteTask(id: Long) {
+    suspend fun deleteTask(cycleId: Long, id: Long) {
 
         database.withTransaction {
 
-            val tasks = dao.getAll()
+            val tasks = dao.getAll(cycleId)
 
             val index = tasks.indexOfFirst { it.id == id }
 
@@ -100,6 +133,7 @@ class TaskRepository(private val database: TaskDatabase) {
 
             dao.updateAll(
                 remaining.mapIndexed { position, task ->
+
                     task.copy(
                         position = position,
                         isCurrent = task.id == currentId
@@ -109,11 +143,15 @@ class TaskRepository(private val database: TaskDatabase) {
         }
     }
 
-    suspend fun moveTask(id: Long, offset: Int) {
+    suspend fun moveTask(
+        cycleId: Long,
+        id: Long,
+        offset: Int
+    ) {
 
         database.withTransaction {
 
-            val tasks = dao.getAll().toMutableList()
+            val tasks = dao.getAll(cycleId).toMutableList()
 
             val from = tasks.indexOfFirst { it.id == id }
 

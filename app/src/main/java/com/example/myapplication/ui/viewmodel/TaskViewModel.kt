@@ -2,10 +2,13 @@
 package com.example.myapplication.ui.viewmodel
 
 import android.app.Application
+import android.content.Context
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.myapplication.data.local.TaskDatabase
 import com.example.myapplication.data.repository.TaskRepository
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 class TaskViewModel(application: Application) :
@@ -15,35 +18,92 @@ class TaskViewModel(application: Application) :
         TaskDatabase.getDatabase(application)
     )
 
-    val tasks = repository.tasks
+    private val preferences = application.getSharedPreferences(
+        "taskcycle_settings",
+        Context.MODE_PRIVATE
+    )
 
-    fun addTask(title: String, details: String) {
+    val cycles = repository.cycles
+
+    private val _selectedCycleId = MutableStateFlow(
+        preferences.getLong("selected_cycle_id", 0L)
+    )
+
+    val selectedCycleId = _selectedCycleId.asStateFlow()
+
+    fun selectCycle(id: Long) {
+
+        _selectedCycleId.value = id
+
+        preferences.edit()
+            .putLong("selected_cycle_id", id)
+            .apply()
+    }
+
+    fun addCycle(title: String) {
         viewModelScope.launch {
-            repository.addTask(title, details)
+            repository.addCycle(title)?.let {
+                selectCycle(it)
+            }
         }
     }
 
-    fun editTask(id: Long, title: String, details: String) {
+    fun renameCycle(id: Long, title: String) {
         viewModelScope.launch {
-            repository.editTask(id, title, details)
+            repository.renameCycle(id, title)
         }
     }
 
-    fun nextTask() {
+    fun deleteCycle(id: Long) {
         viewModelScope.launch {
-            repository.nextTask()
+            repository.deleteCycle(id)
+
+            if (_selectedCycleId.value == id) {
+                selectCycle(0L)
+            }
         }
     }
 
-    fun deleteTask(id: Long) {
+    fun addTask(
+        cycleId: Long,
+        title: String,
+        details: String
+    ) {
         viewModelScope.launch {
-            repository.deleteTask(id)
+            repository.addTask(cycleId, title, details)
         }
     }
 
-    fun moveTask(id: Long, offset: Int) {
+    fun editTask(
+        cycleId: Long,
+        id: Long,
+        title: String,
+        details: String
+    ) {
         viewModelScope.launch {
-            repository.moveTask(id, offset)
+            repository.editTask(cycleId, id, title, details)
+        }
+    }
+
+    fun nextTask(cycleId: Long) {
+        viewModelScope.launch {
+            repository.nextTask(cycleId)
+        }
+    }
+
+    fun deleteTask(cycleId: Long, id: Long) {
+        viewModelScope.launch {
+            repository.deleteTask(cycleId, id)
+        }
+    }
+
+    fun moveTask(
+        cycleId: Long,
+        id: Long,
+        offset: Int
+    ) {
+        viewModelScope.launch {
+            repository.moveTask(cycleId, id, offset)
         }
     }
 }
