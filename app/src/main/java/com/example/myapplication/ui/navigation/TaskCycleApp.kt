@@ -1,4 +1,3 @@
-
 package com.example.myapplication.ui.navigation
 
 import androidx.activity.compose.BackHandler
@@ -10,10 +9,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.dp
 import com.example.myapplication.R
 import com.example.myapplication.ui.screens.*
 import com.example.myapplication.ui.viewmodel.TaskViewModel
-import androidx.compose.ui.unit.dp
 
 @Composable
 fun TaskCycleApp(viewModel: TaskViewModel) {
@@ -22,9 +21,7 @@ fun TaskCycleApp(viewModel: TaskViewModel) {
         mutableStateOf(0)
     }
 
-    var focusedCycleId by rememberSaveable {
-        mutableStateOf<Long?>(null)
-    }
+    val focusedCycleId by viewModel.focusedCycleId.collectAsState()
 
     val stateHolder = rememberSaveableStateHolder()
 
@@ -41,19 +38,13 @@ fun TaskCycleApp(viewModel: TaskViewModel) {
     )
 
     BackHandler(
-        enabled = focusedCycleId != null || currentScreen != 0
+        enabled = focusedCycleId == null && currentScreen != 0
     ) {
-
-        if (focusedCycleId != null) {
-            focusedCycleId = null
-        } else {
-            currentScreen = 0
-        }
+        currentScreen = 0
     }
 
     val focusId = focusedCycleId
 
-    // Fokusmodus ohne Navigationsleiste
     if (focusId != null) {
 
         Surface(
@@ -64,27 +55,34 @@ fun TaskCycleApp(viewModel: TaskViewModel) {
                 viewModel = viewModel,
                 cycleId = focusId,
                 onExit = {
-                    focusedCycleId = null
+                    viewModel.exitFocus()
                 }
             )
         }
 
     } else {
 
-        // Normale Ansicht
         Scaffold(
 
             bottomBar = {
 
-                    NavigationBar(
-                        containerColor = MaterialTheme.colorScheme.surface,
-                        tonalElevation = 0.dp
-                    ) {
+                NavigationBar(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    tonalElevation = 0.dp
+                ) {
+
                     labels.forEachIndexed { index, label ->
 
                         NavigationBarItem(
 
+                            selected = currentScreen == index,
+
+                            onClick = {
+                                currentScreen = index
+                            },
+
                             colors = NavigationBarItemDefaults.colors(
+
                                 selectedIconColor =
                                     MaterialTheme.colorScheme.primary,
 
@@ -101,15 +99,12 @@ fun TaskCycleApp(viewModel: TaskViewModel) {
                                     MaterialTheme.colorScheme.onSurfaceVariant
                             ),
 
-                            selected = currentScreen == index,
-
-                            onClick = {
-                                currentScreen = index
-                            },
-
                             icon = {
+
                                 Icon(
-                                    painter = painterResource(icons[index]),
+                                    painter = painterResource(
+                                        icons[index]
+                                    ),
                                     contentDescription = null
                                 )
                             },
@@ -141,7 +136,7 @@ fun TaskCycleApp(viewModel: TaskViewModel) {
                         },
 
                         onEnterFocus = { cycleId ->
-                            focusedCycleId = cycleId
+                            viewModel.startFocus(cycleId)
                         }
                     )
 

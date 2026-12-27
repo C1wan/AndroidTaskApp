@@ -1,4 +1,3 @@
-
 package com.example.myapplication.ui.screens
 
 import android.app.Activity
@@ -14,9 +13,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -31,19 +28,18 @@ fun FocusScreen(
     onExit: () -> Unit
 ) {
 
-    val activity = LocalContext.current.findActivity()
+    val activity = LocalContext.current.findFocusActivity()
 
-    // Vollbildmodus aktivieren
+    // Echter Vollbildmodus
     DisposableEffect(activity) {
 
         val controller = activity?.let {
+
             WindowCompat.getInsetsController(
                 it.window,
                 it.window.decorView
             )
         }
-
-        val previousBehavior = controller?.systemBarsBehavior
 
         controller?.systemBarsBehavior =
             WindowInsetsControllerCompat
@@ -58,24 +54,25 @@ fun FocusScreen(
             controller?.show(
                 WindowInsetsCompat.Type.systemBars()
             )
-
-            if (previousBehavior != null) {
-                controller?.systemBarsBehavior = previousBehavior
-            }
         }
     }
 
     val cycles by viewModel.cycles.collectAsState(
-        initial = emptyList()
+        initial = null
     )
 
-    val selected = cycles.firstOrNull {
+    val selected = cycles?.firstOrNull {
         it.cycle.id == cycleId
     }
 
     val tasks = selected?.tasks?.sortedWith(
-        compareBy<TaskEntity> { it.position }
-            .thenBy { it.id }
+
+        compareBy<TaskEntity> {
+            it.position
+        }.thenBy {
+            it.id
+        }
+
     ) ?: emptyList()
 
     val currentTask = tasks.firstOrNull {
@@ -86,77 +83,96 @@ fun FocusScreen(
         it.id == currentTask?.id
     }
 
+    val progress = if (tasks.isNotEmpty()) {
+
+        currentIndex.coerceAtLeast(0).toFloat() / tasks.size
+
+    } else {
+        0f
+    }
+
     Column(
+
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .safeDrawingPadding()
-            .padding(
-                horizontal = 24.dp,
-                vertical = 16.dp
-            ),
+            .padding(24.dp),
 
         verticalArrangement = Arrangement.spacedBy(20.dp)
+
     ) {
 
-        // Dezente Kopfzeile
+        // Kopfzeile
         Row(
+
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
+
         ) {
 
             Text(
-                text = selected?.cycle?.title ?: "",
-                modifier = Modifier.weight(1f),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+
+                text = selected?.cycle?.title ?: "Fokusmodus",
+
+                style = MaterialTheme.typography.titleLarge,
+
+                color = MaterialTheme.colorScheme.primary,
+
+                modifier = Modifier.weight(1f)
             )
 
-            TextButton(onClick = onExit) {
-
-                Text(
-                    text = "Beenden",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+            FilledTonalButton(
+                onClick = onExit
+            ) {
+                Text("Beenden")
             }
         }
 
-        if (currentTask != null) {
+        if (cycles == null) {
 
-            val progress =
-                currentIndex.toFloat() / tasks.size
+            Box(
+                modifier = Modifier.weight(1f),
+                contentAlignment = Alignment.Center
+            ) {
+                CircularProgressIndicator()
+            }
 
-            // Fortschrittsanzeige
+        } else if (currentTask != null) {
+
+            // Fortschritt
             Column(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
 
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
+                    modifier = Modifier.fillMaxWidth()
                 ) {
 
                     Text(
                         text = "Aufgabe ${currentIndex + 1} von ${tasks.size}",
-                        color = MaterialTheme.colorScheme.primary,
+
                         style = MaterialTheme.typography.labelLarge,
+
                         modifier = Modifier.weight(1f)
                     )
 
                     Text(
                         text = "${(progress * 100).toInt()} %",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.labelLarge
+
+                        color = MaterialTheme.colorScheme.primary,
+
+                        fontWeight = FontWeight.Bold
                     )
                 }
 
                 LinearProgressIndicator(
+
                     progress = { progress },
+
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(5.dp),
+                        .height(6.dp),
 
                     color = MaterialTheme.colorScheme.primary,
 
@@ -165,50 +181,78 @@ fun FocusScreen(
                 )
             }
 
-            // Zentrierter Aufgabeninhalt
-            BoxWithConstraints(
+            // Aktuelle Aufgabe
+            Box(
+
                 modifier = Modifier
                     .weight(1f)
-                    .fillMaxWidth()
-            ) {
+                    .fillMaxWidth(),
 
-                val viewportHeight = maxHeight
+                contentAlignment = Alignment.Center
+
+            ) {
 
                 key(currentTask.id) {
 
                     Column(
+
                         modifier = Modifier
                             .fillMaxWidth()
                             .verticalScroll(rememberScrollState())
-                            .heightIn(min = viewportHeight)
-                            .padding(vertical = 24.dp),
+                            .padding(vertical = 12.dp)
 
-                        verticalArrangement = Arrangement.spacedBy(
-                            28.dp,
-                            Alignment.CenterVertically
-                        )
                     ) {
 
-                        Text(
-                            text = currentTask.title,
-                            style = MaterialTheme.typography.headlineLarge.copy(
-                                fontSize = 38.sp,
-                                lineHeight = 46.sp,
-                                fontWeight = FontWeight.Bold
-                            ),
-                            color = MaterialTheme.colorScheme.onBackground
-                        )
+                        Card(
 
-                        TaskPointList(
-                            details = currentTask.details,
-                            large = true
-                        )
+                            modifier = Modifier.fillMaxWidth(),
+
+                            shape = MaterialTheme.shapes.extraLarge,
+
+                            colors = CardDefaults.cardColors(
+                                containerColor =
+                                    MaterialTheme.colorScheme.surface
+                            )
+
+                        ) {
+
+                            Column(
+
+                                modifier = Modifier.padding(24.dp),
+
+                                verticalArrangement =
+                                    Arrangement.spacedBy(24.dp)
+
+                            ) {
+
+                                Text(
+
+                                    text = currentTask.title,
+
+                                    style =
+                                        MaterialTheme.typography.headlineLarge,
+
+                                    fontWeight = FontWeight.Bold
+                                )
+
+                                if (currentTask.details.isNotBlank()) {
+
+                                    HorizontalDivider()
+
+                                    TaskPointList(
+                                        details = currentTask.details,
+                                        large = true
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }
 
-            // Weiter-Button bleibt immer unten
+            // Weiter-Button
             Button(
+
                 onClick = {
                     viewModel.nextTask(cycleId)
                 },
@@ -218,28 +262,46 @@ fun FocusScreen(
                     .heightIn(min = 68.dp),
 
                 shape = MaterialTheme.shapes.large
+
             ) {
 
                 Text(
-                    text = "Erledigt & weiter →",
-                    style = MaterialTheme.typography.titleLarge
+
+                    text = if (currentIndex == tasks.lastIndex) {
+                        "Zyklus abschließen ↻"
+                    } else {
+                        "Erledigt & weiter →"
+                    },
+
+                    style = MaterialTheme.typography.titleMedium
                 )
             }
 
         } else {
 
-            Text("Keine Aufgabe vorhanden.")
+            Box(
+
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
+
+                contentAlignment = Alignment.Center
+
+            ) {
+
+                Text("Keine Aufgaben vorhanden")
+            }
         }
     }
 }
 
-private tailrec fun Context.findActivity(): Activity? {
+private tailrec fun Context.findFocusActivity(): Activity? {
 
     return when (this) {
 
         is Activity -> this
 
-        is ContextWrapper -> baseContext.findActivity()
+        is ContextWrapper -> baseContext.findFocusActivity()
 
         else -> null
     }

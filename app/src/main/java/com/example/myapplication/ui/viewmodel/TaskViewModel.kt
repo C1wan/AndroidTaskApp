@@ -14,14 +14,39 @@ import kotlinx.coroutines.launch
 class TaskViewModel(application: Application) :
     AndroidViewModel(application) {
 
-    private val repository = TaskRepository(
-        TaskDatabase.getDatabase(application)
-    )
-
     private val preferences = application.getSharedPreferences(
         "taskcycle_settings",
         Context.MODE_PRIVATE
     )
+    private val _focusedCycleId = MutableStateFlow<Long?>(
+        preferences.getLong("focused_cycle_id", 0L)
+            .takeIf { it > 0L }
+    )
+
+    val focusedCycleId = _focusedCycleId.asStateFlow()
+
+    fun startFocus(cycleId: Long) {
+
+        preferences.edit()
+            .putLong("focused_cycle_id", cycleId)
+            .apply()
+
+        _focusedCycleId.value = cycleId
+    }
+
+    fun exitFocus() {
+
+        preferences.edit()
+            .remove("focused_cycle_id")
+            .apply()
+
+        _focusedCycleId.value = null
+    }
+    private val repository = TaskRepository(
+        TaskDatabase.getDatabase(application)
+    )
+
+
 
     private val _themeMode = MutableStateFlow(
         preferences.getString("theme_mode", "system") ?: "system"
