@@ -34,6 +34,30 @@ fun TaskScreen(modifier: Modifier = Modifier) {
         mutableStateOf("")
     }
 
+    fun moveTask(fromIndex: Int, toIndex: Int) {
+
+        if (fromIndex !in tasks.indices ||
+            toIndex !in tasks.indices
+        ) return
+
+        val updatedTasks = ArrayList(tasks)
+
+        val movedTask = updatedTasks.removeAt(fromIndex)
+        updatedTasks.add(toIndex, movedTask)
+
+        currentIndex = when {
+            currentIndex == fromIndex -> toIndex
+            fromIndex < currentIndex &&
+                    toIndex >= currentIndex -> currentIndex - 1
+            fromIndex > currentIndex &&
+                    toIndex <= currentIndex -> currentIndex + 1
+            else -> currentIndex
+        }
+
+        tasks = updatedTasks
+    }
+
+
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -154,6 +178,7 @@ fun TaskScreen(modifier: Modifier = Modifier) {
                                         tasks.isEmpty() -> 0
                                         index < currentIndex ->
                                             currentIndex - 1
+
                                         currentIndex >= tasks.size -> 0
                                         else -> currentIndex
                                     }
@@ -164,7 +189,28 @@ fun TaskScreen(modifier: Modifier = Modifier) {
                         }
                     }
                 }
+
+                Row {
+                    TextButton(
+                        onClick = {
+                            moveTask(index, index - 1)
+                        },
+                        enabled = index > 0
+                    ) {
+                        Text("↑ Nach oben")
+                    }
+
+                    TextButton(
+                        onClick = {
+                            moveTask(index, index + 1)
+                        },
+                        enabled = index < tasks.lastIndex
+                    ) {
+                        Text("↓ Nach unten")
+                    }
+                }
             }
+
         }
     }
 
