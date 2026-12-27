@@ -99,7 +99,7 @@ fun TaskCycleApp(viewModel: TaskViewModel) {
 
                                 unselectedTextColor =
                                     MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                            ),
 
                             selected = currentScreen == index,
 
@@ -109,9 +109,7 @@ fun TaskCycleApp(viewModel: TaskViewModel) {
 
                             icon = {
                                 Icon(
-                                    painter = painterResource(
-                                        icons[index]
-                                    ),
+                                    painter = painterResource(icons[index]),
                                     contentDescription = null
                                 )
                             },

@@ -56,19 +56,18 @@ fun HomeScreen(
     }
 
     LazyColumn(
-        modifier = modifier,
+        modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(20.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
 
-        // App-Überschrift
+        // App-Überschrift und Designwechsel
         item {
 
-            Text(
-                text = "Aufgabe ${currentIndex + 1} von ${tasks.size}",
-                color = MaterialTheme.colorScheme.primary,
-                style = MaterialTheme.typography.labelLarge
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
 
                 Text(
                     text = "TaskCycle",
@@ -89,40 +88,45 @@ fun HomeScreen(
         }
 
         // Zyklusauswahl
-        item {
+        if (cycles.isNotEmpty()) {
 
-            LazyRow(
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
+            item {
 
-                items(
-                    items = cycles,
-                    key = { it.cycle.id }
-                ) { item ->
+                LazyRow(
+                    horizontalArrangement =
+                        Arrangement.spacedBy(10.dp)
+                ) {
 
-                    FilterChip(
+                    items(
+                        items = cycles,
+                        key = { it.cycle.id }
+                    ) { item ->
 
-                        selected =
-                            item.cycle.id == selected?.cycle?.id,
+                        FilterChip(
 
-                        onClick = {
-                            viewModel.selectCycle(item.cycle.id)
-                        },
+                            selected =
+                                item.cycle.id == selected?.cycle?.id,
 
-                        label = {
-                            Text(item.cycle.title)
-                        },
+                            onClick = {
+                                viewModel.selectCycle(item.cycle.id)
+                            },
 
-                        shape = RoundedCornerShape(24.dp),
+                            label = {
+                                Text(item.cycle.title)
+                            },
 
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor =
-                                MaterialTheme.colorScheme.primaryContainer,
+                            shape = RoundedCornerShape(24.dp),
 
-                            selectedLabelColor =
-                                MaterialTheme.colorScheme.onPrimaryContainer
+                            colors = FilterChipDefaults.filterChipColors(
+
+                                selectedContainerColor =
+                                    MaterialTheme.colorScheme.primaryContainer,
+
+                                selectedLabelColor =
+                                    MaterialTheme.colorScheme.onPrimaryContainer
+                            )
                         )
-                    )
+                    }
                 }
             }
         }
@@ -131,57 +135,54 @@ fun HomeScreen(
         item {
 
             Card(
+
                 modifier = Modifier.fillMaxWidth(),
 
                 shape = MaterialTheme.shapes.extraLarge,
 
                 colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surface
+                    containerColor =
+                        MaterialTheme.colorScheme.surface
                 ),
 
                 elevation = CardDefaults.cardElevation(
                     defaultElevation = 2.dp
                 )
+
             ) {
 
                 Column(
+
                     modifier = Modifier.padding(24.dp),
-                    verticalArrangement = Arrangement.spacedBy(24.dp)
+
+                    verticalArrangement =
+                        Arrangement.spacedBy(24.dp)
+
                 ) {
 
                     if (currentTask != null && selected != null) {
 
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
+                        // Aufgabennummer
+                        Text(
+                            text = "Aufgabe ${currentIndex + 1} von ${tasks.size}",
+                            color = MaterialTheme.colorScheme.primary,
+                            style = MaterialTheme.typography.labelLarge
+                        )
 
-                            Text(
-                                text = "Aufgabe ${currentIndex + 1} von ${tasks.size}",
-                                color = MaterialTheme.colorScheme.primary,
-                                style = MaterialTheme.typography.labelLarge,
-                                modifier = Modifier.weight(1f)
-                            )
-
-                            TextButton(
-                                onClick = {
-                                    onEnterFocus(selected.cycle.id)
-                                }
-                            ) {
-                                Text("Vollbild")
-                            }
-                        }
-
+                        // Überschrift
                         Text(
                             text = currentTask.title,
                             style = MaterialTheme.typography.headlineMedium
                         )
 
+                        // Unterpunkte
                         TaskPointList(
                             details = currentTask.details
                         )
 
+                        // Fortschrittsanzeige
                         LinearProgressIndicator(
+
                             progress = {
                                 currentIndex.toFloat() / tasks.size
                             },
@@ -190,33 +191,67 @@ fun HomeScreen(
                                 .fillMaxWidth()
                                 .height(6.dp),
 
-                            color = MaterialTheme.colorScheme.primary,
+                            color =
+                                MaterialTheme.colorScheme.primary,
 
                             trackColor =
                                 MaterialTheme.colorScheme.surfaceVariant
                         )
 
-                        Button(
-                            onClick = {
-                                viewModel.nextTask(selected.cycle.id)
-                            },
-
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 60.dp),
-
-                            shape = MaterialTheme.shapes.large
+                        // Aktionsbuttons
+                        Column(
+                            verticalArrangement =
+                                Arrangement.spacedBy(10.dp)
                         ) {
 
-                            Text(
-                                text = "Erledigt & weiter →",
-                                style = MaterialTheme.typography.titleMedium
-                            )
+                            // Fokusmodus als Hauptaktion
+                            Button(
+
+                                onClick = {
+                                    onEnterFocus(selected.cycle.id)
+                                },
+
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 60.dp),
+
+                                shape = MaterialTheme.shapes.large
+
+                            ) {
+
+                                Text(
+                                    text = "Fokusmodus starten",
+                                    style = MaterialTheme.typography.titleMedium
+                                )
+                            }
+
+                            // Nächste Aufgabe ohne Fokusmodus
+                            OutlinedButton(
+
+                                onClick = {
+                                    viewModel.nextTask(selected.cycle.id)
+                                },
+
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 52.dp),
+
+                                shape = MaterialTheme.shapes.large
+
+                            ) {
+
+                                Text(
+                                    text = "Erledigt & weiter →",
+                                    style = MaterialTheme.typography.titleMedium
+                                )
+                            }
                         }
 
                     } else {
 
+                        // Leerer Zyklus
                         Text(
+
                             text = if (cycles.isEmpty())
                                 "Noch keine Zyklen vorhanden"
                             else
@@ -227,7 +262,10 @@ fun HomeScreen(
 
                         Button(
                             onClick = onManageCycles,
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 56.dp),
+                            shape = MaterialTheme.shapes.large
                         ) {
 
                             Text(
