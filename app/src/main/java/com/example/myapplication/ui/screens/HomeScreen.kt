@@ -16,7 +16,8 @@ import com.example.myapplication.ui.viewmodel.TaskViewModel
 fun HomeScreen(
     viewModel: TaskViewModel,
     modifier: Modifier = Modifier,
-    onManageCycles: () -> Unit
+    onManageCycles: () -> Unit,
+    onEnterFocus: (Long) -> Unit
 ) {
 
     val cycles by viewModel.cycles.collectAsState(
@@ -147,6 +148,14 @@ fun HomeScreen(
                                     .heightIn(min = 56.dp)
                             ) {
                                 Text("Erledigt & weiter")
+                            }
+                            OutlinedButton(
+                                onClick = {
+                                    onEnterFocus(selected.cycle.id)
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text("Vollbildmodus")
                             }
 
                         } else {

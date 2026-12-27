@@ -11,9 +11,7 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import com.example.myapplication.R
-import com.example.myapplication.ui.screens.HomeScreen
-import com.example.myapplication.ui.screens.TaskScreen
-import com.example.myapplication.ui.screens.SettingsScreen
+import com.example.myapplication.ui.screens.*
 import com.example.myapplication.ui.viewmodel.TaskViewModel
 
 @Composable
@@ -21,6 +19,10 @@ fun TaskCycleApp(viewModel: TaskViewModel) {
 
     var currentScreen by rememberSaveable {
         mutableStateOf(0)
+    }
+
+    var focusedCycleId by rememberSaveable {
+        mutableStateOf<Long?>(null)
     }
 
     val stateHolder = rememberSaveableStateHolder()
@@ -32,73 +34,109 @@ fun TaskCycleApp(viewModel: TaskViewModel) {
     )
 
     val icons = listOf(
-        R.drawable.ic_home,
-        R.drawable.ic_cycles,
-        R.drawable.ic_settings
+        R.drawable.home_24px,
+        R.drawable.cycle_24px,
+        R.drawable.settings_24px
     )
 
-    BackHandler(enabled = currentScreen != 0) {
-        currentScreen = 0
+    BackHandler(
+        enabled = focusedCycleId != null || currentScreen != 0
+    ) {
+
+        if (focusedCycleId != null) {
+            focusedCycleId = null
+        } else {
+            currentScreen = 0
+        }
     }
 
-    Scaffold(
+    val focusId = focusedCycleId
 
-        bottomBar = {
+    // Fokusmodus ohne Navigationsleiste
+    if (focusId != null) {
 
-            NavigationBar {
+        Surface(
+            modifier = Modifier.fillMaxSize()
+        ) {
 
-                labels.forEachIndexed { index, label ->
-
-                    NavigationBarItem(
-
-                        selected = currentScreen == index,
-
-                        onClick = {
-                            currentScreen = index
-                        },
-
-                        icon = {
-                            Icon(
-                                painter = painterResource(icons[index]),
-                                contentDescription = null
-                            )
-                        },
-
-                        label = {
-                            Text(label)
-                        }
-                    )
+            FocusScreen(
+                viewModel = viewModel,
+                cycleId = focusId,
+                onExit = {
+                    focusedCycleId = null
                 }
-            }
+            )
         }
 
-    ) { innerPadding ->
+    } else {
 
-        val modifier = Modifier
-            .fillMaxSize()
-            .padding(innerPadding)
+        // Normale Ansicht
+        Scaffold(
 
-        stateHolder.SaveableStateProvider(currentScreen) {
+            bottomBar = {
 
-            when (currentScreen) {
+                NavigationBar {
 
-                0 -> HomeScreen(
-                    viewModel = viewModel,
-                    modifier = modifier,
-                    onManageCycles = {
-                        currentScreen = 1
+                    labels.forEachIndexed { index, label ->
+
+                        NavigationBarItem(
+
+                            selected = currentScreen == index,
+
+                            onClick = {
+                                currentScreen = index
+                            },
+
+                            icon = {
+                                Icon(
+                                    painter = painterResource(
+                                        icons[index]
+                                    ),
+                                    contentDescription = null
+                                )
+                            },
+
+                            label = {
+                                Text(label)
+                            }
+                        )
                     }
-                )
+                }
+            }
 
-                1 -> TaskScreen(
-                    viewModel = viewModel,
-                    modifier = modifier
-                )
+        ) { innerPadding ->
 
-                2 -> SettingsScreen(
-                    viewModel = viewModel,
-                    modifier = modifier
-                )
+            val modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+
+            stateHolder.SaveableStateProvider(currentScreen) {
+
+                when (currentScreen) {
+
+                    0 -> HomeScreen(
+                        viewModel = viewModel,
+                        modifier = modifier,
+
+                        onManageCycles = {
+                            currentScreen = 1
+                        },
+
+                        onEnterFocus = { cycleId ->
+                            focusedCycleId = cycleId
+                        }
+                    )
+
+                    1 -> TaskScreen(
+                        viewModel = viewModel,
+                        modifier = modifier
+                    )
+
+                    2 -> SettingsScreen(
+                        viewModel = viewModel,
+                        modifier = modifier
+                    )
+                }
             }
         }
     }
