@@ -1,0 +1,51 @@
+
+# Gradle
+.gradle/
+**/build/
+
+# Android Studio
+.idea/
+*.iml
+
+# Lokale Konfiguration
+local.properties
+.env
+.env.*
+!.env.example
+
+# Android Build-Dateien
+*.apk
+*.aab
+*.ap_
+
+# Native Builds
+.cxx/
+.externalNativeBuild/
+
+# Signierung und private Schlüssel
+*.jks
+*.keystore
+keystore.properties
+
+# Sonstiges
+*.log
+.DS_Store
+Thumbs.db
+captures/
+*.iml
+.gradle
+/local.properties
+/.idea/caches
+/.idea/libraries
+/.idea/modules.xml
+/.idea/workspace.xml
+/.idea/navEditor.xml
+/.idea/assetWizardSettings.xml
+.DS_Store
+/build
+/captures
+.externalNativeBuild
+.cxx
+local.properties
+
+
