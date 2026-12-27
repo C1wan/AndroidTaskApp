@@ -13,6 +13,7 @@ import androidx.compose.ui.res.painterResource
 import com.example.myapplication.R
 import com.example.myapplication.ui.screens.*
 import com.example.myapplication.ui.viewmodel.TaskViewModel
+import androidx.compose.ui.unit.dp
 
 @Composable
 fun TaskCycleApp(viewModel: TaskViewModel) {
@@ -75,11 +76,30 @@ fun TaskCycleApp(viewModel: TaskViewModel) {
 
             bottomBar = {
 
-                NavigationBar {
-
+                    NavigationBar(
+                        containerColor = MaterialTheme.colorScheme.surface,
+                        tonalElevation = 0.dp
+                    ) {
                     labels.forEachIndexed { index, label ->
 
                         NavigationBarItem(
+
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor =
+                                    MaterialTheme.colorScheme.primary,
+
+                                selectedTextColor =
+                                    MaterialTheme.colorScheme.primary,
+
+                                indicatorColor =
+                                    MaterialTheme.colorScheme.primaryContainer,
+
+                                unselectedIconColor =
+                                    MaterialTheme.colorScheme.onSurfaceVariant,
+
+                                unselectedTextColor =
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                            )
 
                             selected = currentScreen == index,
 

@@ -1,15 +1,19 @@
 
 package com.example.myapplication.ui.screens
 
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.myapplication.data.local.TaskEntity
+import com.example.myapplication.ui.components.TaskPointList
 import com.example.myapplication.ui.viewmodel.TaskViewModel
 
 @Composable
@@ -25,6 +29,14 @@ fun HomeScreen(
     )
 
     val selectedId by viewModel.selectedCycleId.collectAsState()
+
+    val themeMode by viewModel.themeMode.collectAsState()
+
+    val darkMode = when (themeMode) {
+        "dark" -> true
+        "light" -> false
+        else -> isSystemInDarkTheme()
+    }
 
     val selected = cycles.firstOrNull {
         it.cycle.id == selectedId
@@ -49,122 +61,180 @@ fun HomeScreen(
         verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
 
+        // App-Überschrift
         item {
 
-            Text(
-                text = "TaskCycle",
-                style = MaterialTheme.typography.headlineLarge
-            )
-        }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
 
-        if (cycles.isEmpty()) {
+                Text(
+                    text = "TaskCycle",
+                    style = MaterialTheme.typography.headlineLarge,
+                    modifier = Modifier.weight(1f)
+                )
 
-            item {
-
-                Text("Du hast noch keine Aufgabenzyklen.")
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                Button(onClick = onManageCycles) {
-                    Text("Zyklus erstellen")
-                }
-            }
-
-        } else {
-
-            item {
-
-                LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-
-                    items(
-                        items = cycles,
-                        key = { it.cycle.id }
-                    ) { cycle ->
-
-                        FilterChip(
-                            selected =
-                                cycle.cycle.id == selected?.cycle?.id,
-
-                            onClick = {
-                                viewModel.selectCycle(cycle.cycle.id)
-                            },
-
-                            label = {
-                                Text(cycle.cycle.title)
-                            }
+                TextButton(
+                    onClick = {
+                        viewModel.setThemeMode(
+                            if (darkMode) "light" else "dark"
                         )
                     }
+                ) {
+                    Text(if (darkMode) "Hell" else "Dunkel")
                 }
             }
+        }
 
-            item {
+        // Zyklusauswahl
+        item {
 
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(
-                        containerColor =
-                            MaterialTheme.colorScheme.surfaceVariant
+            LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+
+                items(
+                    items = cycles,
+                    key = { it.cycle.id }
+                ) { item ->
+
+                    FilterChip(
+
+                        selected =
+                            item.cycle.id == selected?.cycle?.id,
+
+                        onClick = {
+                            viewModel.selectCycle(item.cycle.id)
+                        },
+
+                        label = {
+                            Text(item.cycle.title)
+                        },
+
+                        shape = RoundedCornerShape(24.dp),
+
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor =
+                                MaterialTheme.colorScheme.primaryContainer,
+
+                            selectedLabelColor =
+                                MaterialTheme.colorScheme.onPrimaryContainer
+                        )
                     )
+                }
+            }
+        }
+
+        // Aktuelle Aufgabe
+        item {
+
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+
+                shape = MaterialTheme.shapes.extraLarge,
+
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surface
+                ),
+
+                elevation = CardDefaults.cardElevation(
+                    defaultElevation = 2.dp
+                )
+            ) {
+
+                Column(
+                    modifier = Modifier.padding(24.dp),
+                    verticalArrangement = Arrangement.spacedBy(24.dp)
                 ) {
 
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(24.dp),
+                    if (currentTask != null && selected != null) {
 
-                        verticalArrangement =
-                            Arrangement.spacedBy(20.dp)
-                    ) {
-
-                        if (currentTask != null && selected != null) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
 
                             Text(
                                 text = "Aufgabe ${currentIndex + 1} von ${tasks.size}",
-                                style = MaterialTheme.typography.labelLarge
+                                color = MaterialTheme.colorScheme.primary,
+                                style = MaterialTheme.typography.labelLarge,
+                                modifier = Modifier.weight(1f)
                             )
 
-                            Text(
-                                text = currentTask.title,
-                                style = MaterialTheme.typography.headlineMedium
-                            )
-
-                            TaskDetails(currentTask.details)
-
-                            LinearProgressIndicator(
-                                progress = {
-                                    currentIndex.toFloat() / tasks.size
-                                },
-                                modifier = Modifier.fillMaxWidth()
-                            )
-
-                            Button(
-                                onClick = {
-                                    viewModel.nextTask(selected.cycle.id)
-                                },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .heightIn(min = 56.dp)
-                            ) {
-                                Text("Erledigt & weiter")
-                            }
-                            OutlinedButton(
+                            TextButton(
                                 onClick = {
                                     onEnterFocus(selected.cycle.id)
-                                },
-                                modifier = Modifier.fillMaxWidth()
+                                }
                             ) {
-                                Text("Vollbildmodus")
+                                Text("Vollbild")
                             }
+                        }
 
-                        } else {
+                        Text(
+                            text = currentTask.title,
+                            style = MaterialTheme.typography.headlineMedium
+                        )
 
-                            Text("Dieser Zyklus enthält keine Aufgaben.")
+                        TaskPointList(
+                            details = currentTask.details
+                        )
 
-                            Button(onClick = onManageCycles) {
-                                Text("Aufgaben hinzufügen")
-                            }
+                        LinearProgressIndicator(
+                            progress = {
+                                currentIndex.toFloat() / tasks.size
+                            },
+
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(6.dp),
+
+                            color = MaterialTheme.colorScheme.primary,
+
+                            trackColor =
+                                MaterialTheme.colorScheme.surfaceVariant
+                        )
+
+                        Button(
+                            onClick = {
+                                viewModel.nextTask(selected.cycle.id)
+                            },
+
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 60.dp),
+
+                            shape = MaterialTheme.shapes.large
+                        ) {
+
+                            Text(
+                                text = "Erledigt & weiter →",
+                                style = MaterialTheme.typography.titleMedium
+                            )
+                        }
+
+                    } else {
+
+                        Text(
+                            text = if (cycles.isEmpty())
+                                "Noch keine Zyklen vorhanden"
+                            else
+                                "Keine Aufgaben vorhanden",
+
+                            style = MaterialTheme.typography.titleLarge
+                        )
+
+                        Button(
+                            onClick = onManageCycles,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+
+                            Text(
+                                if (cycles.isEmpty())
+                                    "Zyklus erstellen"
+                                else
+                                    "Aufgaben hinzufügen"
+                            )
                         }
                     }
                 }

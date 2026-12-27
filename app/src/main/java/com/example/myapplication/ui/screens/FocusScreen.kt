@@ -19,6 +19,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.example.myapplication.data.local.TaskEntity
 import com.example.myapplication.ui.viewmodel.TaskViewModel
+import com.example.myapplication.ui.components.TaskPointList
 
 @Composable
 fun FocusScreen(
@@ -133,28 +134,10 @@ fun FocusScreen(
 
                 HorizontalDivider()
 
-                val points = currentTask.details.lines()
-                    .map { it.trim() }
-                    .filter { it.isNotBlank() }
-
-                points.forEach { point ->
-
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-
-                        Text(
-                            text = "•",
-                            style = MaterialTheme.typography.titleLarge
-                        )
-
-                        Text(
-                            text = point,
-                            style = MaterialTheme.typography.titleLarge,
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                }
+                TaskPointList(
+                    details = currentTask.details,
+                    large = true
+                )
             }
 
             LinearProgressIndicator(
