@@ -4,6 +4,7 @@ package com.example.myapplication.ui.screens
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -12,14 +13,16 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.example.myapplication.data.local.TaskEntity
-import com.example.myapplication.ui.viewmodel.TaskViewModel
 import com.example.myapplication.ui.components.TaskPointList
+import com.example.myapplication.ui.viewmodel.TaskViewModel
 
 @Composable
 fun FocusScreen(
@@ -30,7 +33,7 @@ fun FocusScreen(
 
     val activity = LocalContext.current.findActivity()
 
-    // Android-Systemleisten ausblenden
+    // Vollbildmodus aktivieren
     DisposableEffect(activity) {
 
         val controller = activity?.let {
@@ -86,13 +89,17 @@ fun FocusScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
             .safeDrawingPadding()
-            .padding(24.dp),
+            .padding(
+                horizontal = 24.dp,
+                vertical = 16.dp
+            ),
 
-        verticalArrangement = Arrangement.spacedBy(24.dp)
+        verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
 
-        // Kopfzeile mit Beenden-Button
+        // Dezente Kopfzeile
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
@@ -102,69 +109,126 @@ fun FocusScreen(
                 text = selected?.cycle?.title ?: "",
                 modifier = Modifier.weight(1f),
                 style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
 
             TextButton(onClick = onExit) {
-                Text("Vollbild beenden")
+
+                Text(
+                    text = "Beenden",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
 
         if (currentTask != null) {
 
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState()),
+            val progress =
+                currentIndex.toFloat() / tasks.size
 
-                verticalArrangement = Arrangement.spacedBy(20.dp)
+            // Fortschrittsanzeige
+            Column(
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
 
-                Text(
-                    text = "Aufgabe ${currentIndex + 1} von ${tasks.size}",
-                    style = MaterialTheme.typography.titleMedium
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
 
-                Text(
-                    text = currentTask.title,
-                    style = MaterialTheme.typography.headlineLarge
-                )
+                    Text(
+                        text = "Aufgabe ${currentIndex + 1} von ${tasks.size}",
+                        color = MaterialTheme.colorScheme.primary,
+                        style = MaterialTheme.typography.labelLarge,
+                        modifier = Modifier.weight(1f)
+                    )
 
-                HorizontalDivider()
+                    Text(
+                        text = "${(progress * 100).toInt()} %",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.labelLarge
+                    )
+                }
 
-                TaskPointList(
-                    details = currentTask.details,
-                    large = true
+                LinearProgressIndicator(
+                    progress = { progress },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(5.dp),
+
+                    color = MaterialTheme.colorScheme.primary,
+
+                    trackColor =
+                        MaterialTheme.colorScheme.surfaceVariant
                 )
             }
 
-            LinearProgressIndicator(
-                progress = {
-                    currentIndex.toFloat() / tasks.size
-                },
-                modifier = Modifier.fillMaxWidth()
-            )
+            // Zentrierter Aufgabeninhalt
+            BoxWithConstraints(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+            ) {
 
+                val viewportHeight = maxHeight
+
+                key(currentTask.id) {
+
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .verticalScroll(rememberScrollState())
+                            .heightIn(min = viewportHeight)
+                            .padding(vertical = 24.dp),
+
+                        verticalArrangement = Arrangement.spacedBy(
+                            28.dp,
+                            Alignment.CenterVertically
+                        )
+                    ) {
+
+                        Text(
+                            text = currentTask.title,
+                            style = MaterialTheme.typography.headlineLarge.copy(
+                                fontSize = 38.sp,
+                                lineHeight = 46.sp,
+                                fontWeight = FontWeight.Bold
+                            ),
+                            color = MaterialTheme.colorScheme.onBackground
+                        )
+
+                        TaskPointList(
+                            details = currentTask.details,
+                            large = true
+                        )
+                    }
+                }
+            }
+
+            // Weiter-Button bleibt immer unten
             Button(
                 onClick = {
                     viewModel.nextTask(cycleId)
                 },
+
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 64.dp)
+                    .heightIn(min = 68.dp),
+
+                shape = MaterialTheme.shapes.large
             ) {
 
                 Text(
-                    text = "Erledigt & weiter",
-                    style = MaterialTheme.typography.titleMedium
+                    text = "Erledigt & weiter →",
+                    style = MaterialTheme.typography.titleLarge
                 )
             }
 
         } else {
 
-            Text("Keine Aufgabe vorhanden")
+            Text("Keine Aufgabe vorhanden.")
         }
     }
 }

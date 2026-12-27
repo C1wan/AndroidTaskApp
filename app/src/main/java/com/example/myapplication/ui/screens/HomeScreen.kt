@@ -64,10 +64,11 @@ fun HomeScreen(
         // App-Überschrift
         item {
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+            Text(
+                text = "Aufgabe ${currentIndex + 1} von ${tasks.size}",
+                color = MaterialTheme.colorScheme.primary,
+                style = MaterialTheme.typography.labelLarge
+            )
 
                 Text(
                     text = "TaskCycle",
