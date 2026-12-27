@@ -23,6 +23,22 @@ class TaskViewModel(application: Application) :
         Context.MODE_PRIVATE
     )
 
+    private val _themeMode = MutableStateFlow(
+        preferences.getString("theme_mode", "system") ?: "system"
+    )
+
+    val themeMode = _themeMode.asStateFlow()
+
+    fun setThemeMode(mode: String) {
+
+        if (mode !in listOf("system", "light", "dark")) return
+
+        _themeMode.value = mode
+
+        preferences.edit()
+            .putString("theme_mode", mode)
+            .apply()
+    }
     val cycles = repository.cycles
 
     private val _selectedCycleId = MutableStateFlow(

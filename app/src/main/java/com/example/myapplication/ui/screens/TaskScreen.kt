@@ -35,14 +35,6 @@ fun TaskScreen(
             .thenBy { it.id }
     ) ?: emptyList()
 
-    val currentTask = tasks.firstOrNull {
-        it.isCurrent
-    } ?: tasks.firstOrNull()
-
-    val currentIndex = tasks.indexOfFirst {
-        it.id == currentTask?.id
-    }
-
     var editingCycleId by rememberSaveable {
         mutableStateOf<Long?>(null)
     }
@@ -67,7 +59,7 @@ fun TaskScreen(
 
         item {
             Text(
-                text = "TaskCycle",
+                text = "Zyklen",
                 style = MaterialTheme.typography.headlineMedium
             )
         }
@@ -91,51 +83,6 @@ fun TaskScreen(
 
             val cycleId = selected.cycle.id
 
-            item {
-
-                Card(
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-
-                    Column(
-                        modifier = Modifier.padding(24.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
-                    ) {
-
-                        Text(
-                            text = selected.cycle.title,
-                            style = MaterialTheme.typography.titleMedium
-                        )
-
-                        if (currentTask != null) {
-
-                            Text(
-                                "Aufgabe ${currentIndex + 1} von ${tasks.size}"
-                            )
-
-                            Text(
-                                text = currentTask.title,
-                                style = MaterialTheme.typography.headlineSmall
-                            )
-
-                            TaskDetails(currentTask.details)
-
-                            Button(
-                                onClick = {
-                                    viewModel.nextTask(cycleId)
-                                },
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Text("Erledigt & weiter")
-                            }
-
-                        } else {
-
-                            Text("Keine Aufgaben vorhanden")
-                        }
-                    }
-                }
-            }
 
             item {
 

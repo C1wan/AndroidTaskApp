@@ -1,16 +1,16 @@
 
 package com.example.myapplication
 
+import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
-import androidx.compose.ui.Modifier
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.*
 import androidx.lifecycle.ViewModelProvider
-import com.example.myapplication.ui.screens.TaskScreen
+import com.example.myapplication.ui.navigation.TaskCycleApp
 import com.example.myapplication.ui.theme.MyApplicationTheme
 import com.example.myapplication.ui.viewmodel.TaskViewModel
 
@@ -27,17 +27,37 @@ class MainActivity : ComponentActivity() {
 
         setContent {
 
-            MyApplicationTheme {
+            val themeMode by viewModel.themeMode.collectAsState()
 
-                Scaffold(
-                    modifier = Modifier.fillMaxSize()
-                ) { innerPadding ->
+            val darkTheme = when (themeMode) {
 
-                    TaskScreen(
-                        viewModel = viewModel,
-                        modifier = Modifier.padding(innerPadding)
+                "dark" -> true
+
+                "light" -> false
+
+                else -> isSystemInDarkTheme()
+            }
+
+            SideEffect {
+
+                val style = if (darkTheme) {
+                    SystemBarStyle.dark(Color.TRANSPARENT)
+                } else {
+                    SystemBarStyle.light(
+                        Color.TRANSPARENT,
+                        Color.BLACK
                     )
                 }
+
+                enableEdgeToEdge(
+                    statusBarStyle = style,
+                    navigationBarStyle = style
+                )
+            }
+
+            MyApplicationTheme(darkTheme = darkTheme) {
+
+                TaskCycleApp(viewModel)
             }
         }
     }
