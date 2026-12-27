@@ -11,7 +11,7 @@ class TaskRepository(private val database: TaskDatabase) {
 
     val tasks = dao.observeTasks()
 
-    suspend fun addTask(title: String) {
+    suspend fun addTask(title: String, details: String) {
 
         if (title.isBlank()) return
 
@@ -22,6 +22,7 @@ class TaskRepository(private val database: TaskDatabase) {
             dao.insert(
                 TaskEntity(
                     title = title.trim(),
+                    details = details.trim(),
                     position = tasks.size,
                     isCurrent = tasks.isEmpty()
                 )
@@ -29,7 +30,7 @@ class TaskRepository(private val database: TaskDatabase) {
         }
     }
 
-    suspend fun editTask(id: Long, title: String) {
+    suspend fun editTask(id: Long, title: String, details: String) {
 
         if (title.isBlank()) return
 
@@ -40,7 +41,12 @@ class TaskRepository(private val database: TaskDatabase) {
             } ?: return@withTransaction
 
             dao.updateAll(
-                listOf(task.copy(title = title.trim()))
+                listOf(
+                    task.copy(
+                        title = title.trim(),
+                        details = details.trim()
+                    )
+                )
             )
         }
     }

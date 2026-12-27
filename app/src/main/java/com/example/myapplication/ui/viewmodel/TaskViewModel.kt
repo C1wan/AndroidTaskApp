@@ -17,15 +17,15 @@ class TaskViewModel(application: Application) :
 
     val tasks = repository.tasks
 
-    fun addTask(title: String) {
+    fun addTask(title: String, details: String) {
         viewModelScope.launch {
-            repository.addTask(title)
+            repository.addTask(title, details)
         }
     }
 
-    fun editTask(id: Long, title: String) {
+    fun editTask(id: Long, title: String, details: String) {
         viewModelScope.launch {
-            repository.editTask(id, title)
+            repository.editTask(id, title, details)
         }
     }
 

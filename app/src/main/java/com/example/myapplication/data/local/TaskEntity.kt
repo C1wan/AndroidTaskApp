@@ -1,6 +1,6 @@
-
 package com.example.myapplication.data.local
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
@@ -14,5 +14,8 @@ data class TaskEntity(
 
     val position: Int,
 
-    val isCurrent: Boolean = false
+    val isCurrent: Boolean = false,
+
+    @ColumnInfo(defaultValue = "''")
+    val details: String = ""
 )
