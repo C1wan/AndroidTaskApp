@@ -8,6 +8,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import com.example.myapplication.ui.components.TaskMediaDialog
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -29,12 +30,16 @@ import sh.calvin.reorderable.rememberReorderableLazyListState
 fun TaskScreen(
     viewModel: TaskViewModel,
     modifier: Modifier = Modifier
+
 ) {
 
     val cycles by viewModel.cycles.collectAsState(
         initial = emptyList()
     )
 
+    var mediaTaskId by rememberSaveable {
+        mutableStateOf<Long?>(null)
+    }
     val selectedId by viewModel.selectedCycleId.collectAsState()
 
     val selected = cycles.firstOrNull {
@@ -436,6 +441,19 @@ fun TaskScreen(
                                             editingCycleId = cycleId
                                         }
                                     )
+                                    DropdownMenuItem(
+
+                                        text = {
+                                            Text("Bilder und Videos")
+                                        },
+
+                                        onClick = {
+
+                                            menuExpanded = false
+
+                                            mediaTaskId = task.id
+                                        }
+                                    )
 
                                     DropdownMenuItem(
 
@@ -730,6 +748,20 @@ fun TaskScreen(
             }
         )
     }
+    mediaTaskId?.let { taskId ->
+
+        TaskMediaDialog(
+
+            viewModel = viewModel,
+
+            taskId = taskId,
+
+            onDismiss = {
+                mediaTaskId = null
+            }
+        )
+    }
+
 }
 
 // Icons direkt mit Compose zeichnen

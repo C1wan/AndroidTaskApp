@@ -9,13 +9,15 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 @Database(
     entities = [
         TaskEntity::class,
-        CycleEntity::class
+        CycleEntity::class,
+        TaskMediaEntity::class
     ],
-    version = 3,
+    version = 4,
     exportSchema = true
 )
 abstract class TaskDatabase : RoomDatabase() {
 
+    abstract fun taskMediaDao(): TaskMediaDao
     abstract fun taskDao(): TaskDao
     abstract fun cycleDao(): CycleDao
 
@@ -79,6 +81,36 @@ abstract class TaskDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_3_4 = object : Migration(3, 4) {
+
+            override fun migrate(db: SupportSQLiteDatabase) {
+
+                db.execSQL(
+                    """
+            CREATE TABLE IF NOT EXISTS task_media (
+                id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                taskId INTEGER NOT NULL,
+                fileName TEXT NOT NULL,
+                mimeType TEXT NOT NULL,
+                displayName TEXT NOT NULL,
+                FOREIGN KEY(taskId)
+                    REFERENCES tasks(id)
+                    ON UPDATE NO ACTION
+                    ON DELETE CASCADE
+            )
+            """.trimIndent()
+                )
+
+                db.execSQL(
+                    """
+            CREATE INDEX IF NOT EXISTS
+                index_task_media_taskId
+            ON task_media(taskId)
+            """.trimIndent()
+                )
+            }
+        }
+
         @Volatile
         private var instance: TaskDatabase? = null
 
@@ -93,7 +125,8 @@ abstract class TaskDatabase : RoomDatabase() {
                 )
                     .addMigrations(
                         MIGRATION_1_2,
-                        MIGRATION_2_3
+                        MIGRATION_2_3,
+                        MIGRATION_3_4
                     )
                     .build()
                     .also { instance = it }

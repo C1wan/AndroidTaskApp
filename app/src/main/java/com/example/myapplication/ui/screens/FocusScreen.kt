@@ -20,6 +20,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import com.example.myapplication.data.local.TaskEntity
 import com.example.myapplication.ui.components.TaskPointList
 import com.example.myapplication.ui.viewmodel.TaskViewModel
+import com.example.myapplication.ui.components.TaskMediaContent
 
 @Composable
 fun FocusScreen(
@@ -244,6 +245,10 @@ fun FocusScreen(
                                         large = true
                                     )
                                 }
+                                TaskMediaContent(
+                                    viewModel = viewModel,
+                                    taskId = currentTask.id
+                                )
                             }
                         }
                     }

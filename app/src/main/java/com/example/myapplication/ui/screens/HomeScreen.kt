@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.dp
 import com.example.myapplication.data.local.TaskEntity
 import com.example.myapplication.ui.components.TaskPointList
 import com.example.myapplication.ui.viewmodel.TaskViewModel
+import com.example.myapplication.ui.components.TaskMediaContent
 
 @Composable
 fun HomeScreen(
@@ -178,6 +179,10 @@ fun HomeScreen(
                         // Unterpunkte
                         TaskPointList(
                             details = currentTask.details
+                        )
+                        TaskMediaContent(
+                            viewModel = viewModel,
+                            taskId = currentTask.id
                         )
 
                         // Fortschrittsanzeige

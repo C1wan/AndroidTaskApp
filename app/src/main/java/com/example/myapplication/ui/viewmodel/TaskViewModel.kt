@@ -15,10 +15,61 @@ import androidx.glance.appwidget.updateAll
 import com.example.myapplication.widget.TaskCycleWidget
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.collect
+import android.net.Uri
+import com.example.myapplication.data.repository.TaskMediaRepository
 
 class TaskViewModel(application: Application) :
     AndroidViewModel(application) {
 
+    private val mediaRepository =
+        TaskMediaRepository(application)
+    init {
+
+        viewModelScope.launch {
+
+            try {
+
+                mediaRepository.cleanupOrphanFiles()
+
+            } catch (e: CancellationException) {
+
+                throw e
+
+            } catch (e: Exception) {
+
+                Log.w(
+                    "TaskMedia",
+                    "Medienordner konnte nicht bereinigt werden",
+                    e
+                )
+            }
+        }
+    }
+
+    fun observeMedia(taskId: Long) =
+        mediaRepository.observeMedia(taskId)
+
+    suspend fun importTaskMedia(
+        taskId: Long,
+        uri: Uri
+    ) {
+
+        mediaRepository.importMedia(
+            taskId,
+            uri
+        )
+    }
+
+    suspend fun removeTaskMedia(
+        taskId: Long,
+        mediaId: Long
+    ) {
+
+        mediaRepository.removeMedia(
+            taskId,
+            mediaId
+        )
+    }
     private val preferences = application.getSharedPreferences(
         "taskcycle_settings",
         Context.MODE_PRIVATE
@@ -103,7 +154,7 @@ class TaskViewModel(application: Application) :
     fun deleteCycle(id: Long) {
         viewModelScope.launch {
             repository.deleteCycle(id)
-
+            mediaRepository.cleanupOrphanFiles()
             if (_selectedCycleId.value == id) {
                 selectCycle(0L)
             }
@@ -140,6 +191,7 @@ class TaskViewModel(application: Application) :
     fun deleteTask(cycleId: Long, id: Long) {
         viewModelScope.launch {
             repository.deleteTask(cycleId, id)
+            mediaRepository.cleanupOrphanFiles()
         }
     }
 
