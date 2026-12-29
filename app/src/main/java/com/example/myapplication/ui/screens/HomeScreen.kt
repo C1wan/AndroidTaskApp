@@ -46,8 +46,8 @@ fun HomeScreen(
         LazyColumn(
             state = listState,
             modifier = Modifier.weight(1f).fillMaxWidth(),
-            contentPadding = PaddingValues(20.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp)
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
                 Row(
@@ -78,8 +78,8 @@ fun HomeScreen(
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                     elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
                 ) {
-                    Column(modifier = Modifier.padding(24.dp),
-                        verticalArrangement = Arrangement.spacedBy(20.dp)) {
+                    Column(modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         if (current != null && selected != null) {
                             val cycle = selected.cycle
                             Row(
@@ -126,7 +126,7 @@ fun HomeScreen(
         if (selected != null && current != null) {
             val cycle = selected.cycle
             Surface(modifier = Modifier.fillMaxWidth(), tonalElevation = 2.dp) {
-                Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
+                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(
                         onClick = { onEnterFocus(cycle.id) },
@@ -135,7 +135,7 @@ fun HomeScreen(
                     ) { Text("Fokusmodus starten") }
                     Button(
                         onClick = { viewModel.nextTask(cycle.id, current.id, cycle.actionVersion) },
-                        modifier = Modifier.fillMaxWidth().height(60.dp),
+                        modifier = Modifier.fillMaxWidth().height(56.dp),
                         shape = MaterialTheme.shapes.large
                     ) { Text("Erledigt & weiter →", style = MaterialTheme.typography.titleMedium) }
                 }

@@ -6,6 +6,8 @@ import android.content.ContextWrapper
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -100,9 +102,9 @@ fun FocusScreen(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .safeDrawingPadding()
-            .padding(24.dp),
+            .padding(16.dp),
 
-        verticalArrangement = Arrangement.spacedBy(20.dp)
+        verticalArrangement = Arrangement.spacedBy(10.dp)
 
     ) {
 
@@ -125,6 +127,16 @@ fun FocusScreen(
                 modifier = Modifier.weight(1f)
             )
 
+            val undoCycle = selected?.cycle
+            IconButton(
+                enabled = undoCycle?.undoTaskId != null,
+                modifier = Modifier.semantics { contentDescription = "Rückgängig" },
+                onClick = {
+                    undoCycle?.let { viewModel.undoLast(it.id, it.actionVersion) }
+                }
+            ) {
+                Text("↶", style = MaterialTheme.typography.headlineSmall)
+            }
             FilledTonalButton(
                 onClick = onExit
             ) {
@@ -203,7 +215,7 @@ fun FocusScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .verticalScroll(rememberScrollState())
-                            .padding(vertical = 12.dp)
+                            .padding(vertical = 4.dp)
 
                     ) {
 
@@ -222,10 +234,10 @@ fun FocusScreen(
 
                             Column(
 
-                                modifier = Modifier.padding(24.dp),
+                                modifier = Modifier.padding(16.dp),
 
                                 verticalArrangement =
-                                    Arrangement.spacedBy(24.dp)
+                                    Arrangement.spacedBy(12.dp)
 
                             ) {
 
@@ -251,12 +263,6 @@ fun FocusScreen(
                 }
             }
 
-            TextButton(
-                enabled = cycle.undoTaskId != null,
-                modifier = Modifier.fillMaxWidth().height(40.dp),
-                onClick = { viewModel.undoLast(cycleId, cycle.actionVersion) }
-            ) { Text("↶ Rückgängig") }
-
             // Weiter-Button
             Button(
 
@@ -266,7 +272,7 @@ fun FocusScreen(
 
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(68.dp),
+                    .height(60.dp),
 
                 shape = MaterialTheme.shapes.large
 

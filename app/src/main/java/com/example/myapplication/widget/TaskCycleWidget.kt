@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.datastore.preferences.core.Preferences
@@ -14,6 +15,7 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
+import androidx.glance.LocalSize
 import androidx.glance.action.Action
 import androidx.glance.action.ActionParameters
 import androidx.glance.action.actionParametersOf
@@ -94,7 +96,7 @@ private data class WidgetAppearance(
 ) {
     val colors get() = palette(name)
     val titleSize get() = when (font) { 0 -> 17.sp; 2 -> 24.sp; else -> 20.sp }
-    val pointSize get() = when (font) { 0 -> 12.sp; 2 -> 18.sp; else -> 15.sp }
+    val pointSize get() = when (font) { 0 -> 11.sp; 2 -> 16.sp; else -> 13.sp }
 }
 
 class TaskCycleWidget : GlanceAppWidget() {
@@ -135,6 +137,16 @@ private fun WidgetContent(
     menu: String,
     appearance: WidgetAppearance
 ) {
+    val size = LocalSize.current
+    // Der Launcher übermittelt Dp, nicht die Anzahl seiner Rasterzellen.
+    // 2x2 auf typischen Handy-Rastern sowie sehr schmale/flache Widgets.
+    val compact = (size.width <= 210.dp && size.height <= 210.dp) ||
+        size.width <= 115.dp || size.height <= 100.dp
+    if (compact) {
+        CompactWidgetContent(selected, appearance, size)
+        return
+    }
+
     val colors = appearance.colors
     val accent = fixedColor(colors.accent)
     val textColor = fixedColor(colors.text)
@@ -327,6 +339,109 @@ private fun WidgetContent(
                     }
                 }
             }
+        }
+    }
+}
+
+/**
+ * Kompakte Ansicht: kein Menü, kein App-Link, kein Rückgängig-Button.
+ * Eine einzige Aktion auf der gesamten Fläche. Kein separater Titel-Klick.
+ */
+@Composable
+private fun CompactWidgetContent(
+    selected: CycleWithTasks?,
+    appearance: WidgetAppearance,
+    size: DpSize
+) {
+    val colors = appearance.colors
+    val accent = fixedColor(colors.accent)
+    val textColor = fixedColor(colors.text)
+    val background = fixedColor(colors.background.copy(alpha = appearance.opacity / 100f))
+    val cycle = selected?.cycle
+    val ordered = selected?.tasks?.sortedWith(
+        compareBy<TaskEntity> { it.position }.thenBy { it.id }
+    ).orEmpty()
+    val current = ordered.firstOrNull { it.isCurrent } ?: ordered.firstOrNull()
+    val points = current?.checklistPoints().orEmpty()
+    val checked = current?.checkedIndices().orEmpty()
+    val openPoint = points.indices.firstOrNull { it !in checked }
+
+    val action: Action? = if (cycle == null || current == null) {
+        null
+    } else if (openPoint != null) {
+        // Dasselbe Callback wie beim Anklicken der Checkbox im großen Widget:
+        // nur dieser Unterpunkt wird abgehakt, nicht die ganze Aufgabe.
+        actionRunCallback<CompleteWidgetPoint>(
+            actionParametersOf(
+                cycleParam to cycle.id,
+                taskParam to current.id,
+                pointParam to openPoint,
+                versionParam to cycle.actionVersion
+            )
+        )
+    } else {
+        // Aufgaben ohne offene Unterpunkte sollen nicht im Widget stecken bleiben.
+        actionRunCallback<CompleteWidgetTask>(
+            actionParametersOf(
+                cycleParam to cycle.id,
+                taskParam to current.id,
+                versionParam to cycle.actionVersion
+            )
+        )
+    }
+
+    val tiny = size.height <= 95.dp || size.width <= 95.dp
+    val padding = if (tiny) 4.dp else 8.dp
+    val spacing = if (tiny) 1.dp else 4.dp
+    val base = GlanceModifier.fillMaxSize().background(background)
+    val modifier = if (action == null) base else base.clickable(action)
+
+    val titleFont = if (tiny) 12.sp else if (appearance.font == 0) 14.sp else 16.sp
+    val pointFont = if (tiny) 10.sp else if (appearance.font == 0) 12.sp else 13.sp
+
+    Column(
+        modifier = modifier.padding(padding),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalAlignment = Alignment.Start
+    ) {
+        Text(
+            text = cycle?.title ?: "TaskCycle",
+            style = TextStyle(
+                color = accent,
+                fontSize = if (tiny) 9.sp else 11.sp,
+                fontWeight = FontWeight.Medium
+            ),
+            maxLines = 1
+        )
+
+        Spacer(GlanceModifier.height(spacing))
+
+        Text(
+            text = current?.title ?: if (cycle == null) "Kein Zyklus" else "Keine Aufgabe",
+            style = TextStyle(
+                color = textColor,
+                fontSize = titleFont,
+                fontWeight = FontWeight.Bold
+            ),
+            maxLines = if (size.height >= 135.dp && !tiny) 2 else 1
+        )
+
+        if (current != null) {
+            Spacer(GlanceModifier.height(spacing))
+            Text(
+                text = when {
+                    openPoint != null -> "☐ ${points[openPoint]}"
+                    points.isEmpty() -> "☐ Aufgabe erledigen"
+                    else -> "✓ Alle erledigt"
+                },
+                style = TextStyle(color = textColor, fontSize = pointFont),
+                maxLines = when {
+                    tiny -> 1
+                    size.height >= 160.dp -> 3
+                    size.height >= 112.dp -> 2
+                    else -> 1
+                }
+            )
         }
     }
 }
