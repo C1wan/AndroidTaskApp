@@ -33,11 +33,9 @@ class MainActivity : ComponentActivity() {
             0L
         ) ?: 0L
 
-        if (cycleId > 0L) {
+        if (cycleId != 0L) {
 
-            widgetViewModel.selectCycle(cycleId)
-
-            widgetViewModel.startFocus(cycleId)
+            widgetViewModel.openFromWidget(cycleId)
 
             intent?.removeExtra(
                 WIDGET_FOCUS_CYCLE_ID

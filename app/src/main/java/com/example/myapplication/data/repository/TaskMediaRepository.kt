@@ -26,7 +26,7 @@ class TaskMediaRepository(context: Context) {
         File(appContext.filesDir, "media")
 
     companion object {
-        private val mutex = Mutex()
+        internal val mutex = Mutex()
     }
 
     fun observeMedia(taskId: Long) =

@@ -10,6 +10,9 @@ interface CycleDao {
     @Query("SELECT * FROM cycles ORDER BY id")
     fun observeCycles(): Flow<List<CycleWithTasks>>
 
+    @Query("SELECT * FROM cycles ORDER BY id")
+    suspend fun getAll(): List<CycleEntity>
+
     @Insert
     suspend fun insert(cycle: CycleEntity): Long
 

@@ -15,6 +15,9 @@ interface TaskMediaDao {
         taskId: Long
     ): Flow<List<TaskMediaEntity>>
 
+    @Query("SELECT * FROM task_media ORDER BY id")
+    suspend fun getAll(): List<TaskMediaEntity>
+
     @Insert
     suspend fun insert(
         media: TaskMediaEntity

@@ -16,10 +16,14 @@ import com.example.myapplication.widget.TaskCycleWidget
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.collect
 import android.net.Uri
+import android.widget.Toast
 import com.example.myapplication.data.repository.TaskMediaRepository
+import com.example.myapplication.data.repository.BackupRepository
 
 class TaskViewModel(application: Application) :
     AndroidViewModel(application) {
+
+    private val backupRepository = BackupRepository(application)
 
     private val mediaRepository =
         TaskMediaRepository(application)
@@ -137,6 +141,19 @@ class TaskViewModel(application: Application) :
             .apply()
     }
 
+    private val _widgetHomeRequested = MutableStateFlow(false)
+    val widgetHomeRequested = _widgetHomeRequested.asStateFlow()
+
+    fun openFromWidget(cycleId: Long) {
+        if (cycleId > 0L) selectCycle(cycleId)
+        exitFocus()
+        _widgetHomeRequested.value = true
+    }
+
+    fun consumeWidgetHomeRequest() {
+        _widgetHomeRequested.value = false
+    }
+
     fun addCycle(title: String) {
         viewModelScope.launch {
             repository.addCycle(title)?.let {
@@ -164,11 +181,95 @@ class TaskViewModel(application: Application) :
     fun addTask(
         cycleId: Long,
         title: String,
-        details: String
+        details: String,
+        onCreated: (Long) -> Unit = {}
     ) {
         viewModelScope.launch {
-            repository.addTask(cycleId, title, details)
+            repository.addTask(cycleId, title, details)?.let(onCreated)
         }
+    }
+
+    // Speichern läuft im ViewModel weiter, auch wenn Compose neu aufgebaut wird.
+    private val _savingTask = MutableStateFlow(false)
+    val savingTask = _savingTask.asStateFlow()
+    private val _taskSaveResult = MutableStateFlow<Boolean?>(null)
+    val taskSaveResult = _taskSaveResult.asStateFlow()
+
+    fun consumeTaskSaveResult() {
+        _taskSaveResult.value = null
+    }
+
+    fun saveTaskWithMedia(
+        cycleId: Long,
+        taskId: Long?,
+        title: String,
+        details: String,
+        uris: List<Uri>
+    ) {
+        if (_savingTask.value) return
+        _taskSaveResult.value = null
+        _savingTask.value = true
+        viewModelScope.launch {
+            var taskSaved = false
+            try {
+                val id = if (taskId == null) {
+                    repository.addTask(cycleId, title, details)
+                } else {
+                    if (repository.editTask(cycleId, taskId, title, details)) taskId else null
+                }
+                if (id == null) {
+                    Toast.makeText(getApplication<Application>(), "Aufgabe konnte nicht gespeichert werden", Toast.LENGTH_LONG).show()
+                    return@launch
+                }
+                taskSaved = true
+                var failed = 0
+                for (uri in uris) {
+                    try {
+                        mediaRepository.importMedia(id, uri)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        failed++
+                        Log.w("TaskMedia", "Import fehlgeschlagen", e)
+                    }
+                }
+                val message = if (failed == 0) {
+                    if (uris.isEmpty()) "Aufgabe gespeichert" else "Aufgabe und ${uris.size} Medien gespeichert"
+                } else {
+                    "Aufgabe gespeichert. $failed von ${uris.size} Medien konnten nicht importiert werden."
+                }
+                Toast.makeText(getApplication<Application>(), message, Toast.LENGTH_LONG).show()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("TaskCycle", "Speichern fehlgeschlagen", e)
+                Toast.makeText(getApplication<Application>(), "Speichern fehlgeschlagen", Toast.LENGTH_LONG).show()
+            } finally {
+                _savingTask.value = false
+                _taskSaveResult.value = taskSaved
+            }
+        }
+    }
+
+    suspend fun exportBackup(uri: Uri) =
+        backupRepository.exportBackup(uri)
+
+    suspend fun importBackup(uri: Uri): com.example.myapplication.data.repository.BackupCounts {
+        val result = backupRepository.importBackup(uri)
+
+        // Einstellungen nur bei einer bisher leeren Datenbank übernehmen.
+        if (result.restoreSettings) {
+            setThemeMode(result.themeMode)
+            selectCycle(result.selectedCycleId ?: 0L)
+            val focusId = result.focusedCycleId
+            if (focusId != null) {
+                startFocus(focusId)
+            } else {
+                exitFocus()
+            }
+        }
+
+        return result.counts
     }
 
     fun editTask(
@@ -182,9 +283,9 @@ class TaskViewModel(application: Application) :
         }
     }
 
-    fun nextTask(cycleId: Long) {
+    fun nextTask(cycleId: Long, expectedTaskId: Long? = null) {
         viewModelScope.launch {
-            repository.nextTask(cycleId)
+            repository.nextTask(cycleId, expectedTaskId)
         }
     }
 

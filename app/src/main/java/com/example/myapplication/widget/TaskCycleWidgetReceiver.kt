@@ -4,7 +4,5 @@ import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 
 class TaskCycleWidgetReceiver : GlanceAppWidgetReceiver() {
-
-    override val glanceAppWidget: GlanceAppWidget =
-        TaskCycleWidget()
+    override val glanceAppWidget: GlanceAppWidget = TaskCycleWidget()
 }

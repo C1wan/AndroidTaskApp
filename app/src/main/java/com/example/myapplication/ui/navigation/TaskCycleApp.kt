@@ -16,139 +16,77 @@ import com.example.myapplication.ui.viewmodel.TaskViewModel
 
 @Composable
 fun TaskCycleApp(viewModel: TaskViewModel) {
-
-    var currentScreen by rememberSaveable {
-        mutableStateOf(0)
-    }
-
+    var currentScreen by rememberSaveable { mutableIntStateOf(0) }
     val focusedCycleId by viewModel.focusedCycleId.collectAsState()
-
+    val widgetHomeRequested by viewModel.widgetHomeRequested.collectAsState()
     val stateHolder = rememberSaveableStateHolder()
 
-    val labels = listOf(
-        "Start",
-        "Zyklen",
-        "Einstellungen"
-    )
+    // Beim Öffnen über das Widget gezielt zur normalen Startseite wechseln.
+    LaunchedEffect(widgetHomeRequested) {
+        if (widgetHomeRequested) {
+            currentScreen = 0
+            viewModel.consumeWidgetHomeRequest()
+        }
+    }
 
-    val icons = listOf(
-        R.drawable.home_24px,
-        R.drawable.cycle_24px,
-        R.drawable.settings_24px
-    )
+    val labels = listOf("Start", "Zyklen", "Einstellungen")
+    val icons = listOf(R.drawable.home_24px, R.drawable.cycle_24px, R.drawable.settings_24px)
 
-    BackHandler(
-        enabled = focusedCycleId == null && currentScreen != 0
-    ) {
-        currentScreen = 0
+    BackHandler(enabled = focusedCycleId != null || currentScreen != 0) {
+        if (focusedCycleId != null) {
+            viewModel.exitFocus()
+        } else {
+            currentScreen = 0
+        }
     }
 
     val focusId = focusedCycleId
-
     if (focusId != null) {
-
-        Surface(
-            modifier = Modifier.fillMaxSize()
-        ) {
-
+        Surface(modifier = Modifier.fillMaxSize()) {
             FocusScreen(
                 viewModel = viewModel,
                 cycleId = focusId,
-                onExit = {
-                    viewModel.exitFocus()
-                }
+                onExit = { viewModel.exitFocus() }
             )
         }
-
     } else {
-
         Scaffold(
-
             bottomBar = {
-
                 NavigationBar(
                     containerColor = MaterialTheme.colorScheme.surface,
                     tonalElevation = 0.dp
                 ) {
-
                     labels.forEachIndexed { index, label ->
-
                         NavigationBarItem(
-
                             selected = currentScreen == index,
-
-                            onClick = {
-                                currentScreen = index
-                            },
-
+                            onClick = { currentScreen = index },
                             colors = NavigationBarItemDefaults.colors(
-
-                                selectedIconColor =
-                                    MaterialTheme.colorScheme.primary,
-
-                                selectedTextColor =
-                                    MaterialTheme.colorScheme.primary,
-
-                                indicatorColor =
-                                    MaterialTheme.colorScheme.primaryContainer,
-
-                                unselectedIconColor =
-                                    MaterialTheme.colorScheme.onSurfaceVariant,
-
-                                unselectedTextColor =
-                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                selectedIconColor = MaterialTheme.colorScheme.primary,
+                                selectedTextColor = MaterialTheme.colorScheme.primary,
+                                indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                                unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
                             ),
-
                             icon = {
-
-                                Icon(
-                                    painter = painterResource(
-                                        icons[index]
-                                    ),
-                                    contentDescription = null
-                                )
+                                Icon(painterResource(icons[index]), contentDescription = null)
                             },
-
-                            label = {
-                                Text(label)
-                            }
+                            label = { Text(label) }
                         )
                     }
                 }
             }
-
         ) { innerPadding ->
-
-            val modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-
+            val modifier = Modifier.fillMaxSize().padding(innerPadding)
             stateHolder.SaveableStateProvider(currentScreen) {
-
                 when (currentScreen) {
-
                     0 -> HomeScreen(
                         viewModel = viewModel,
                         modifier = modifier,
-
-                        onManageCycles = {
-                            currentScreen = 1
-                        },
-
-                        onEnterFocus = { cycleId ->
-                            viewModel.startFocus(cycleId)
-                        }
+                        onManageCycles = { currentScreen = 1 },
+                        onEnterFocus = { cycleId -> viewModel.startFocus(cycleId) }
                     )
-
-                    1 -> TaskScreen(
-                        viewModel = viewModel,
-                        modifier = modifier
-                    )
-
-                    2 -> SettingsScreen(
-                        viewModel = viewModel,
-                        modifier = modifier
-                    )
+                    1 -> TaskScreen(viewModel = viewModel, modifier = modifier)
+                    2 -> SettingsScreen(viewModel = viewModel, modifier = modifier)
                 }
             }
         }

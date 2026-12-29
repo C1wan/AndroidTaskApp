@@ -34,14 +34,14 @@ class TaskRepository(private val database: TaskDatabase) {
         cycleId: Long,
         title: String,
         details: String
-    ) {
+    ): Long? {
 
-        if (title.isBlank()) return
+        if (title.isBlank()) return null
 
-        database.withTransaction {
+        return database.withTransaction {
 
             if (!cycleDao.exists(cycleId)) {
-                return@withTransaction
+                return@withTransaction null
             }
 
             val tasks = dao.getAll(cycleId)
@@ -63,15 +63,15 @@ class TaskRepository(private val database: TaskDatabase) {
         id: Long,
         title: String,
         details: String
-    ) {
+    ): Boolean {
 
-        if (title.isBlank()) return
+        if (title.isBlank()) return false
 
-        database.withTransaction {
+        return database.withTransaction {
 
             val task = dao.getAll(cycleId).firstOrNull {
                 it.id == id
-            } ?: return@withTransaction
+            } ?: return@withTransaction false
 
             dao.updateAll(
                 listOf(
@@ -81,6 +81,7 @@ class TaskRepository(private val database: TaskDatabase) {
                     )
                 )
             )
+            true
         }
     }
 

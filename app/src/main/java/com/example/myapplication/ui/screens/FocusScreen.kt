@@ -4,6 +4,8 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -226,24 +228,25 @@ fun FocusScreen(
 
                             ) {
 
-                                Text(
-
-                                    text = currentTask.title,
-
-                                    style =
-                                        MaterialTheme.typography.headlineLarge,
-
-                                    fontWeight = FontWeight.Bold
-                                )
-
-                                if (currentTask.details.isNotBlank()) {
-
-                                    HorizontalDivider()
-
-                                    TaskPointList(
-                                        details = currentTask.details,
-                                        large = true
+                                Column(
+                                    modifier = Modifier.fillMaxWidth().clickable(
+                                        role = Role.Button,
+                                        onClickLabel = "Nächste Aufgabe"
+                                    ) { viewModel.nextTask(cycleId, currentTask.id) },
+                                    verticalArrangement = Arrangement.spacedBy(20.dp)
+                                ) {
+                                    Text(
+                                        text = currentTask.title,
+                                        style = MaterialTheme.typography.headlineLarge,
+                                        fontWeight = FontWeight.Bold
                                     )
+                                    if (currentTask.details.isNotBlank()) {
+                                        HorizontalDivider()
+                                        TaskPointList(
+                                            details = currentTask.details,
+                                            large = true
+                                        )
+                                    }
                                 }
                                 TaskMediaContent(
                                     viewModel = viewModel,
@@ -259,12 +262,12 @@ fun FocusScreen(
             Button(
 
                 onClick = {
-                    viewModel.nextTask(cycleId)
+                    viewModel.nextTask(cycleId, currentTask.id)
                 },
 
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 68.dp),
+                    .height(68.dp),
 
                 shape = MaterialTheme.shapes.large
 

@@ -2,6 +2,9 @@
 package com.example.myapplication.ui.screens
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import com.example.myapplication.ui.components.BackupSection
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.*
@@ -27,7 +30,9 @@ fun SettingsScreen(
     )
 
     Column(
-        modifier = modifier.padding(20.dp),
+        modifier = modifier
+            .verticalScroll(rememberScrollState())
+            .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
 
@@ -81,5 +86,7 @@ fun SettingsScreen(
                 }
             }
         }
+
+        BackupSection(viewModel)
     }
 }

@@ -1,5 +1,9 @@
 package com.example.myapplication.ui.screens
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
@@ -165,6 +169,28 @@ fun TaskScreen(
 
     var detailsInput by rememberSaveable {
         mutableStateOf("")
+    }
+
+    var selectedMedia by rememberSaveable {
+        mutableStateOf(arrayListOf<String>())
+    }
+    val savingTask by viewModel.savingTask.collectAsState()
+    val taskSaveResult by viewModel.taskSaveResult.collectAsState()
+    val mediaPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickMultipleVisualMedia(20)
+    ) { uris ->
+        if (editingCycleId != null && !savingTask) {
+            selectedMedia = ArrayList((selectedMedia + uris.map { it.toString() }).distinct())
+        }
+    }
+    fun closeTaskEditor() {
+        editingCycleId = null
+        selectedMedia = arrayListOf()
+    }
+    LaunchedEffect(taskSaveResult) {
+        val result = taskSaveResult ?: return@LaunchedEffect
+        if (result) closeTaskEditor()
+        viewModel.consumeTaskSaveResult()
     }
 
     var deletingCycleId by rememberSaveable {
@@ -427,6 +453,7 @@ fun TaskScreen(
 
                                     DropdownMenuItem(
 
+                                        enabled = !savingTask,
                                         text = {
                                             Text("Bearbeiten")
                                         },
@@ -435,6 +462,7 @@ fun TaskScreen(
 
                                             menuExpanded = false
 
+                                            selectedMedia = arrayListOf()
                                             editingTaskId = task.id
                                             titleInput = task.title
                                             detailsInput = task.details
@@ -542,10 +570,16 @@ fun TaskScreen(
 
             item(key = "add_task") {
 
+                if (savingTask) {
+                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                    Text("Aufgabe und Medien werden gespeichert …")
+                }
                 Button(
+                    enabled = !savingTask,
 
                     onClick = {
 
+                        selectedMedia = arrayListOf()
                         editingTaskId = null
                         titleInput = ""
                         detailsInput = ""
@@ -565,122 +599,84 @@ fun TaskScreen(
         }
     }
 
-    // Aufgabe erstellen oder bearbeiten
+    // Aufgabe erstellen oder bearbeiten: Medien vor dem Speichern auswählen.
     editingCycleId?.let { cycleId ->
-
         AlertDialog(
-
             onDismissRequest = {
-                editingCycleId = null
+                if (!savingTask) closeTaskEditor()
             },
-
             title = {
-
-                Text(
-                    if (editingTaskId == null) {
-                        "Neue Aufgabe"
-                    } else {
-                        "Aufgabe bearbeiten"
-                    }
-                )
+                Text(if (editingTaskId == null) "Neue Aufgabe" else "Aufgabe bearbeiten")
             },
-
             text = {
-
                 Column(
-
-                    modifier = Modifier.verticalScroll(
-                        rememberScrollState()
-                    ),
-
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
-
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-
                     OutlinedTextField(
-
                         value = titleInput,
-
-                        onValueChange = {
-                            titleInput = it
-                        },
-
-                        label = {
-                            Text("Überschrift")
-                        },
-
+                        onValueChange = { titleInput = it },
+                        label = { Text("Überschrift") },
                         modifier = Modifier.fillMaxWidth(),
-
-                        singleLine = true
+                        singleLine = true,
+                        enabled = !savingTask
                     )
-
                     OutlinedTextField(
-
                         value = detailsInput,
-
-                        onValueChange = {
-                            detailsInput = it
-                        },
-
+                        onValueChange = { detailsInput = it },
                         modifier = Modifier.fillMaxWidth(),
-
-                        label = {
-                            Text("Unterpunkte")
-                        },
-
-                        supportingText = {
-                            Text("Ein Unterpunkt pro Zeile")
-                        },
-
+                        label = { Text("Unterpunkte") },
+                        supportingText = { Text("Ein Unterpunkt pro Zeile") },
                         minLines = 4,
-
-                        maxLines = 8
+                        maxLines = 8,
+                        enabled = !savingTask
                     )
+                    HorizontalDivider()
+                    Text("Bilder und Videos", style = MaterialTheme.typography.titleMedium)
+                    OutlinedButton(
+                        enabled = !savingTask,
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = {
+                            mediaPicker.launch(PickVisualMediaRequest(
+                                ActivityResultContracts.PickVisualMedia.ImageAndVideo
+                            ))
+                        }
+                    ) {
+                        Text("+ Bilder / Videos auswählen")
+                    }
+                    if (selectedMedia.isNotEmpty()) {
+                        Text("${selectedMedia.size} Medien ausgewählt")
+                        TextButton(
+                            enabled = !savingTask,
+                            onClick = { selectedMedia = arrayListOf() }
+                        ) {
+                            Text("Auswahl entfernen")
+                        }
+                    }
+                    if (savingTask) {
+                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                        Text("Aufgabe und Medien werden gespeichert …")
+                    }
                 }
             },
-
             confirmButton = {
-
                 TextButton(
-
-                    enabled = titleInput.isNotBlank(),
-
+                    enabled = titleInput.isNotBlank() && !savingTask,
                     onClick = {
-
                         val taskId = editingTaskId
-
-                        if (taskId == null) {
-
-                            viewModel.addTask(
-                                cycleId,
-                                titleInput,
-                                detailsInput
-                            )
-
-                        } else {
-
-                            viewModel.editTask(
-                                cycleId,
-                                taskId,
-                                titleInput,
-                                detailsInput
-                            )
-                        }
-
-                        editingCycleId = null
+                        val title = titleInput
+                        val details = detailsInput
+                        val uris = selectedMedia.map { Uri.parse(it) }
+                        viewModel.saveTaskWithMedia(cycleId, taskId, title, details, uris)
                     }
-
                 ) {
                     Text("Speichern")
                 }
             },
-
             dismissButton = {
-
                 TextButton(
-                    onClick = {
-                        editingCycleId = null
-                    }
+                    enabled = !savingTask,
+                    onClick = { closeTaskEditor() }
                 ) {
                     Text("Abbrechen")
                 }
