@@ -28,5 +28,9 @@ data class TaskEntity(
     @ColumnInfo(defaultValue = "''")
     val details: String = "",
 
-    val cycleId: Long
+    val cycleId: Long,
+
+    // Indizes der abgehakten, nicht-leeren Unterpunkte, z.B. "0,2".
+    @ColumnInfo(defaultValue = "''")
+    val checkedPoints: String = ""
 )

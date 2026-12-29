@@ -283,9 +283,27 @@ class TaskViewModel(application: Application) :
         }
     }
 
-    fun nextTask(cycleId: Long, expectedTaskId: Long? = null) {
+    fun nextTask(cycleId: Long, expectedTaskId: Long? = null, expectedVersion: Long? = null) {
         viewModelScope.launch {
-            repository.nextTask(cycleId, expectedTaskId)
+            repository.nextTask(cycleId, expectedTaskId, expectedVersion)
+        }
+    }
+
+    fun setPointChecked(cycleId: Long, taskId: Long, index: Int, checked: Boolean, version: Long) {
+        viewModelScope.launch {
+            repository.setPointChecked(cycleId, taskId, index, checked, version)
+        }
+    }
+
+    fun undoLast(cycleId: Long, version: Long) {
+        viewModelScope.launch { repository.undoLast(cycleId, version) }
+    }
+
+    fun reorderCycles(previousOrder: List<Long>, newOrder: List<Long>) {
+        viewModelScope.launch {
+            if (!repository.reorderCycles(previousOrder, newOrder)) {
+                Toast.makeText(getApplication<Application>(), "Reihenfolge konnte nicht gespeichert werden. Bitte erneut versuchen.", Toast.LENGTH_SHORT).show()
+            }
         }
     }
 

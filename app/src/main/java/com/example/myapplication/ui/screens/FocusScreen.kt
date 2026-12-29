@@ -141,7 +141,8 @@ fun FocusScreen(
                 CircularProgressIndicator()
             }
 
-        } else if (currentTask != null) {
+        } else if (currentTask != null && selected != null) {
+            val cycle = selected.cycle
 
             // Fortschritt
             Column(
@@ -228,25 +229,17 @@ fun FocusScreen(
 
                             ) {
 
-                                Column(
+                                Text(
+                                    text = currentTask.title,
+                                    style = MaterialTheme.typography.headlineLarge,
+                                    fontWeight = FontWeight.Bold,
                                     modifier = Modifier.fillMaxWidth().clickable(
                                         role = Role.Button,
                                         onClickLabel = "Nächste Aufgabe"
-                                    ) { viewModel.nextTask(cycleId, currentTask.id) },
-                                    verticalArrangement = Arrangement.spacedBy(20.dp)
-                                ) {
-                                    Text(
-                                        text = currentTask.title,
-                                        style = MaterialTheme.typography.headlineLarge,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                    if (currentTask.details.isNotBlank()) {
-                                        HorizontalDivider()
-                                        TaskPointList(
-                                            details = currentTask.details,
-                                            large = true
-                                        )
-                                    }
+                                    ) { viewModel.nextTask(cycleId, currentTask.id, cycle.actionVersion) }
+                                )
+                                TaskPointList(task = currentTask, large = true) { point, checked ->
+                                    viewModel.setPointChecked(cycleId, currentTask.id, point, checked, cycle.actionVersion)
                                 }
                                 TaskMediaContent(
                                     viewModel = viewModel,
@@ -258,11 +251,17 @@ fun FocusScreen(
                 }
             }
 
+            TextButton(
+                enabled = cycle.undoTaskId != null,
+                modifier = Modifier.fillMaxWidth().height(40.dp),
+                onClick = { viewModel.undoLast(cycleId, cycle.actionVersion) }
+            ) { Text("↶ Rückgängig") }
+
             // Weiter-Button
             Button(
 
                 onClick = {
-                    viewModel.nextTask(cycleId, currentTask.id)
+                    viewModel.nextTask(cycleId, currentTask.id, cycle.actionVersion)
                 },
 
                 modifier = Modifier

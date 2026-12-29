@@ -42,7 +42,7 @@ class BackupRepository(context: Context) {
     private val mediaDir = File(app.filesDir, "media")
 
     companion object {
-        private const val FORMAT_VERSION = 1
+        private const val FORMAT_VERSION = 2
         private const val MAX_BYTES = 8L * 1024 * 1024 * 1024
         private const val MAX_MANIFEST = 8L * 1024 * 1024
         private const val MAX_ENTRIES = 10_000
@@ -183,27 +183,41 @@ class BackupRepository(context: Context) {
 
                     // Alles zusammen importieren. Vorhandene Zyklen bleiben erhalten.
                     database.withTransaction {
-                        val wasEmpty = cycleDao.getAll().isEmpty()
+                        val oldCycles = cycleDao.getAll()
+                        val wasEmpty = oldCycles.isEmpty()
+                        val startPosition = (oldCycles.maxOfOrNull { it.position } ?: -1) + 1
 
                         val cycleIds = mutableMapOf<Long, Long>()
-                        snapshot.cycles.forEach { cycle ->
-                            cycleIds[cycle.id] =
-                                cycleDao.insert(cycle.copy(id = 0L))
+                        snapshot.cycles.sortedWith(
+                            compareBy<CycleEntity> { it.position }.thenBy { it.id }
+                        ).forEachIndexed { index, cycle ->
+                            cycleIds[cycle.id] = cycleDao.insert(
+                                cycle.copy(id = 0L, position = startPosition + index,
+                                    actionVersion = 0L, undoTaskId = null, undoCheckedPoints = "")
+                            )
                         }
 
                         val taskIds = mutableMapOf<Long, Long>()
 
-                        snapshot.tasks
-                            .sortedWith(compareBy<TaskEntity> { it.cycleId }
-                                .thenBy { it.position }.thenBy { it.id })
-                            .forEach { task ->
+                        // Auch alte Sicherungen ohne explizite aktuelle Aufgabe normalisieren.
+                        snapshot.tasks.groupBy { it.cycleId }.forEach { (oldCycleId, group) ->
+                            val ordered = group.sortedWith(
+                                compareBy<TaskEntity> { it.position }.thenBy { it.id }
+                            )
+                            val active = ordered.firstOrNull { it.isCurrent } ?: ordered.first()
+                            ordered.forEachIndexed { index, task ->
                                 taskIds[task.id] = taskDao.insert(
                                     task.copy(
                                         id = 0L,
-                                        cycleId = cycleIds.getValue(task.cycleId)
+                                        cycleId = cycleIds.getValue(oldCycleId),
+                                        position = index,
+                                        isCurrent = task.id == active.id,
+                                        checkedPoints = if (task.id == active.id)
+                                            encodeCheckedPoints(task.checkedIndices()) else ""
                                     )
                                 )
                             }
+                        }
 
                         snapshot.media.sortedBy { it.id }.forEach { item ->
                             mediaDao.insert(
@@ -305,7 +319,7 @@ class BackupRepository(context: Context) {
 
         require(cycleIds.size == s.cycles.size && cycleIds.all { it > 0 })
         require(taskIds.size == s.tasks.size && taskIds.all { it > 0 })
-        require(s.cycles.all { it.title.isNotBlank() })
+        require(s.cycles.all { it.title.isNotBlank() && it.position >= 0 })
         require(s.tasks.all {
             it.cycleId in cycleIds && it.position >= 0 && it.title.isNotBlank()
         })
@@ -335,6 +349,7 @@ class BackupRepository(context: Context) {
                 put(JSONObject().apply {
                     put("id", c.id)
                     put("title", c.title)
+                    put("position", c.position)
                 })
             }
         })
@@ -348,6 +363,9 @@ class BackupRepository(context: Context) {
                     put("details", t.details)
                     put("position", t.position)
                     put("isCurrent", t.isCurrent)
+                    put("checkedPoints", JSONArray().apply {
+                        t.checkedIndices().sorted().forEach { put(it) }
+                    })
                 })
             }
         })
@@ -369,12 +387,19 @@ class BackupRepository(context: Context) {
         require(json.getString("format") == "TaskCycle") {
             "Keine gültige TaskCycle-Sicherung."
         }
-        require(json.getInt("version") == FORMAT_VERSION) {
+        val version = json.getInt("version")
+        require(version in 1..FORMAT_VERSION) {
             "Dieses Backup-Format wird nicht unterstützt."
         }
 
         val cycles = json.getJSONArray("cycles").objects { c ->
-            CycleEntity(id = c.getLong("id"), title = c.getString("title"))
+            CycleEntity(
+                id = c.getLong("id"), title = c.getString("title"),
+                position = c.optInt("position", 0)
+            )
+        }.let { items ->
+            if (version == 1) items.mapIndexed { index, cycle -> cycle.copy(position = index) }
+            else items
         }
 
         val tasks = json.getJSONArray("tasks").objects { t ->
@@ -384,8 +409,14 @@ class BackupRepository(context: Context) {
                 title = t.getString("title"),
                 details = t.getString("details"),
                 position = t.getInt("position"),
-                isCurrent = t.getBoolean("isCurrent")
-            )
+                isCurrent = t.getBoolean("isCurrent"),
+                checkedPoints = t.optJSONArray("checkedPoints")?.let { checked ->
+                    encodeCheckedPoints(List(checked.length()) { checked.getInt(it) }.toSet())
+                } ?: ""
+            ).let { task ->
+                // Nur existierende Punkte übernehmen (z.B. nach manueller JSON-Bearbeitung).
+                task.copy(checkedPoints = encodeCheckedPoints(task.checkedIndices()))
+            }
         }
 
         val media = json.getJSONArray("media").objects { m ->

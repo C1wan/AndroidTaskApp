@@ -12,7 +12,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         CycleEntity::class,
         TaskMediaEntity::class
     ],
-    version = 4,
+    version = 5,
     exportSchema = true
 )
 abstract class TaskDatabase : RoomDatabase() {
@@ -111,6 +111,25 @@ abstract class TaskDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE cycles ADD COLUMN position INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE cycles ADD COLUMN actionVersion INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE cycles ADD COLUMN undoTaskId INTEGER")
+                db.execSQL("ALTER TABLE cycles ADD COLUMN undoCheckedPoints TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE tasks ADD COLUMN checkedPoints TEXT NOT NULL DEFAULT ''")
+
+                // Alte Anzeige-Reihenfolge (nach ID) beibehalten.
+                db.execSQL("""
+                    UPDATE cycles
+                    SET position = (
+                        SELECT COUNT(*) FROM cycles AS older
+                        WHERE older.id < cycles.id
+                    )
+                """.trimIndent())
+            }
+        }
+
         @Volatile
         private var instance: TaskDatabase? = null
 
@@ -126,7 +145,8 @@ abstract class TaskDatabase : RoomDatabase() {
                     .addMigrations(
                         MIGRATION_1_2,
                         MIGRATION_2_3,
-                        MIGRATION_3_4
+                        MIGRATION_3_4,
+                        MIGRATION_4_5
                     )
                     .build()
                     .also { instance = it }
